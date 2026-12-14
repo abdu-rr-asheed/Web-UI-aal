@@ -45,7 +45,24 @@ export type AalAutocomplete =
   | 'country-name'
   | 'tel'
   | 'bday'
-  | 'url';
+  | 'url'
+  /*
+   * Payment tokens. Added 2026-12-14 after the accordion demo tried to build
+   * a checkout and could not: the union had no payment fields at all, so a
+   * consumer collecting card details had to cast past the type to comply with
+   * SC 1.3.5 — defeating the point of typing it. Payment is where autofill
+   * matters most, because re-keying a card number by hand is exactly the task
+   * users with motor impairments rely on autofill to avoid.
+   */
+  | 'cc-name'
+  | 'cc-given-name'
+  | 'cc-family-name'
+  | 'cc-number'
+  | 'cc-exp'
+  | 'cc-exp-month'
+  | 'cc-exp-year'
+  | 'cc-csc'
+  | 'cc-type';
 
 /**
  * Text input with a label, hint and error (PRD §9.2).

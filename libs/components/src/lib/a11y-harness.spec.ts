@@ -170,5 +170,63 @@ describe('a11y harness', () => {
       const { container } = await render(`<label for="a">Full name</label><input id="a" />`);
       expect(accessibleName(container.querySelector('input')!)).toBe('Full name');
     });
+
+    /**
+     * These pin the fix for a defect in the harness itself.
+     *
+     * `fromContent` used plain `textContent`, which over-reports a name by
+     * including `aria-hidden` and `[hidden]` subtrees. This is the SAME bug
+     * found and fixed in `A11yAssertService.computeName` during the Sprint 1
+     * adversarial review — the fix never reached the test harness, which keeps
+     * its own copy, so the runtime assertion was right while the helper used
+     * to verify names in tests was wrong.
+     *
+     * A harness that over-reports a name cannot fail a component that has
+     * none, which is the one thing it exists to catch. It surfaced in Sprint 5
+     * only because the data table repeats its column headings into every cell
+     * for the stacked layout: `accessibleName` returned "SurnameOkonkwo" where
+     * Testing Library's own role query said "Okonkwo" — the two disagreeing is
+     * what made it visible.
+     */
+    describe('excludes hidden subtrees, as the accessibility tree does', () => {
+      it('ignores an aria-hidden icon beside visible text', async () => {
+        const { container } = await render(
+          `<button><span aria-hidden="true">BAD</span>Save changes</button>`,
+        );
+        expect(accessibleName(container.querySelector('button')!)).toBe('Save changes');
+      });
+
+      it('reports NO name for a button whose only content is aria-hidden', async () => {
+        // The case the icon-only assertion exists for. A non-empty answer here
+        // means that assertion can never fire.
+        const { container } = await render(`<button><span aria-hidden="true">x</span></button>`);
+        expect(accessibleName(container.querySelector('button')!)).toBe('');
+      });
+
+      it('ignores a [hidden] subtree', async () => {
+        const { container } = await render(`<button><span hidden>BAD</span>Visible</button>`);
+        expect(accessibleName(container.querySelector('button')!)).toBe('Visible');
+      });
+
+      it('applies the same rule through aria-labelledby', async () => {
+        // The reference resolves to an element's NAME, so hidden content
+        // inside the target must be excluded there too.
+        const { container } = await render(
+          `<span id="n"><span aria-hidden="true">BAD</span>Real name</span><button aria-labelledby="n">x</button>`,
+        );
+        expect(accessibleName(container.querySelector('button')!)).toBe('Real name');
+      });
+
+      it('agrees with the role query Testing Library itself uses', async () => {
+        // The disagreement between these two is what surfaced the bug, so the
+        // agreement is worth asserting directly.
+        const { container } = await render(
+          `<button><span aria-hidden="true">Surname</span>Okonkwo</button>`,
+        );
+        const byRole = screen.getByRole('button', { name: 'Okonkwo' });
+        expect(accessibleName(container.querySelector('button')!)).toBe('Okonkwo');
+        expect(byRole).toBe(container.querySelector('button'));
+      });
+    });
   });
 });

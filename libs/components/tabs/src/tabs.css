@@ -89,29 +89,13 @@
   color: var(--aal-color-text-muted);
 }
 
-.aal-tabs__panel {
-  padding: var(--aal-space-3) 0;
-  line-height: var(--aal-font-line-height-body);
-}
-
 /*
-  `hidden` is a presentation hint that any `display` declaration overrides.
-  A panel styled `display: flex` would stay visible while reporting itself
-  hidden to assistive technology — the accessibility tree and the screen would
-  disagree, which is worse than either failure alone.
+  Panel rules live in tab-panel.css, on AalTab. They are rendered by that
+  component, so encapsulation stops any rule written here from matching them.
 */
-.aal-tabs__panel[hidden] {
-  display: none;
-}
-
-.aal-tabs__panel:focus-visible {
-  outline: var(--aal-focus-ring-width) solid var(--aal-color-focus-outer);
-  outline-offset: var(--aal-focus-ring-offset);
-}
 
 @media (forced-colors: active) {
-  .aal-tabs__tab:focus-visible,
-  .aal-tabs__panel:focus-visible {
+  .aal-tabs__tab:focus-visible {
     outline-color: Highlight;
   }
 

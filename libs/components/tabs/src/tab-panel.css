@@ -1,0 +1,42 @@
+/**
+ * Tab panel — styles for markup rendered by AalTab.
+ *
+ * SEPARATE from tabs.css, and the separation is load-bearing. Angular's
+ * emulated view encapsulation scopes a stylesheet to the component that
+ * declares it. The panel below is rendered by *this* component, so a rule for
+ * it written in AalTabs' stylesheet matches nothing.
+ *
+ * These rules did live there, and were dead from Sprint 4 until 2026-12-14.
+ * Panels rendered with no padding, and — more importantly — the
+ * `[hidden] { display: none }` guard below never applied. Unselected panels
+ * were hidden only by the browser's own default style for the hidden
+ * attribute. That happened to be correct, which is why nothing failed: the
+ * guard against a `display` declaration overriding `hidden` was simply absent
+ * while appearing to be present. Found via the same defect in AalAccordion.
+ */
+
+.aal-tabs__panel {
+  padding: var(--aal-space-3) 0;
+  line-height: var(--aal-font-line-height-body);
+}
+
+/*
+  `hidden` is only a presentation hint that any `display` declaration
+  overrides. A panel styled `display: flex` would stay visible while reporting
+  itself hidden to assistive technology — the screen and the accessibility tree
+  disagreeing, which is worse than either failure alone.
+*/
+.aal-tabs__panel[hidden] {
+  display: none;
+}
+
+.aal-tabs__panel:focus-visible {
+  outline: var(--aal-focus-ring-width) solid var(--aal-color-focus-outer);
+  outline-offset: var(--aal-focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  .aal-tabs__panel:focus-visible {
+    outline-color: Highlight;
+  }
+}

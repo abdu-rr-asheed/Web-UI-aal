@@ -500,3 +500,139 @@ nothing, and the test asserts exactly that.
 experience the clamping as a barrier is not answerable from here. It is a
 candidate probe for the November sessions (PRD §13.3) and is logged in the
 barrier register as an unverified hypothesis rather than a finding.
+
+---
+
+## D-010 — "`display: block` destroys table semantics" does not hold in current Chromium
+
+| Field | Value |
+|---|---|
+| **Date** | 2026-12-14 |
+| **Environment** | Chromium 1234 (Playwright 1.62), measured via CDP `Accessibility.getFullAXTree` |
+| **Severity** | **Methodological — a widely-repeated rule, measured and not reproduced** |
+| **Status** | RECORDED; the roles are retained for a narrower, stated reason |
+
+**The claim under test.** Responsive-table guidance very widely states that
+stacking a table with `display: block` removes its native role mapping, so the
+stacked layout must restore `role="table"`, `role="row"`, `role="cell"` and
+friends by hand or a screen reader sees a flat run of text. AAL's data table
+was built on that assumption, and the assumption was written into ADR-0006, the
+component, its stylesheet and its pattern document **before anyone checked**.
+
+**Measured.** The docs site's table, read from Chromium's real accessibility
+tree — not Playwright's own ARIA computation, which cannot see engine-level
+differences at all:
+
+| Condition | table | rowgroup | row | columnheader | cell | rowheader |
+|---|---|---|---|---|---|---|
+| `display: table`, explicit roles | 1 | 2 | 5 | 4 | 12 | 4 |
+| `display: block`, explicit roles | 1 | 2 | 5 | 4 | 12 | 4 |
+| `display: table`, roles removed | 1 | **1** | 5 | 4 | 12 | 4 |
+| `display: block`, roles removed | 1 | **1** | 5 | 4 | 12 | 4 |
+
+`table`, `row`, `columnheader`, `rowheader` and `cell` are **identical in all
+four conditions**. Stacking the table changed nothing about what Chromium
+exposes. The rule, as usually stated, did not reproduce.
+
+**The one real difference** is `rowgroup`: 2 with the explicit roles, 1
+without, *at both widths*. So the roles are not the no-op they were assumed to
+be either — they add a rowgroup the native mapping does not expose here. That
+is a smaller and different effect from the one they were added for, and it is
+unrelated to stacking.
+
+**Why the roles are kept anyway, stated honestly.** Not because they preserve
+the table — they demonstrably do not need to. They are kept because the
+`rowgroup` difference above means removing them would change the exposed tree,
+and because this was measured in **one engine only**. CDP is Chromium-only, and
+Playwright's `getByRole` in Firefox and WebKit reports Playwright's own ARIA
+computation rather than those engines' trees, so the same measurement cannot
+currently be made there at all. That limitation is itself worth recording: the
+project's cross-engine tooling can compare *behaviour* across three engines but
+can only inspect the *real accessibility tree* in one.
+
+**Why this is a finding rather than a mistake to bury.** The rule is repeated
+throughout practitioner accessibility guidance and was accepted here without
+question. Testing it cost one CDP call. For RQ5 this is the clearest example
+yet of the gap between what conformance guidance asserts and what engines
+actually do — and the direction is the uncomfortable one: the defensive
+workaround was unnecessary, which means effort was being spent on a problem
+that had already been fixed upstream.
+
+**Process note — the third occurrence.** This is the third time in this project
+that a plausible-sounding mechanism was written up before being measured:
+`AalRovingItem`'s host binding (no bug existed), D-008's claim that WebKit
+excludes buttons from the tab sequence (it excludes links), and now this. All
+three were caught, but only because something eventually forced a measurement.
+The pattern is consistent enough to name: **a mechanism that explains an
+expected symptom is not evidence that the symptom exists.**
+
+---
+
+## D-011 — Component stylesheets silently do not apply to markup rendered by a child component
+
+| Field | Value |
+|---|---|
+| **Date** | 2026-12-14 |
+| **Environment** | Angular 22.1 emulated view encapsulation (the default) |
+| **Severity** | **High — produced a real SC 2.5.8 failure, and a second dead accessibility guard** |
+| **Status** | FIXED in AalAccordion and AalTabs; no detector exists yet |
+
+**Observed.** `AalAccordion` declared `styleUrl: './accordion.css'`, containing
+every rule for the section headings, triggers and panels. Those elements are
+rendered by `AalAccordionPanel`, a *different* component. Measured in the
+browser:
+
+```
+.aal-accordion__trigger  min-block-size: 0px   padding: 1px 6px   display: inline-block
+                         _ngcontent attributes: []
+.aal-accordion (parent)  _ngcontent attributes: ["_ngcontent-ng-c2591869884"]
+```
+
+Those are the browser's **default button styles**. Not one rule applied.
+
+**Cause.** Emulated encapsulation scopes a stylesheet by stamping the declaring
+component's template elements with an `_ngcontent-*` attribute and rewriting
+every selector to require it. Markup rendered by a child component never
+carries the parent's attribute, so the parent's rules cannot match it. Angular
+reports nothing: this is the feature working as designed.
+
+**Why it mattered.** The trigger fell back to `min-block-size: 0` and 1px
+padding, putting it under the 24×24px minimum — a real **SC 2.5.8** failure.
+It was caught by the 320px target-size assertion in `e2e/a11y/reflow.spec.ts`,
+the suite added in Sprint 4 to fill a project that had never run.
+
+**The same bug was already shipped in Tabs.** `AalTabs` declared
+`.aal-tabs__panel` rules including:
+
+```css
+.aal-tabs__panel[hidden] { display: none; }
+```
+
+`AalTab` renders that panel, so the rule was dead from Sprint 4. Measured
+padding was `0px` against a declared `12px 0`.
+
+That guard is the interesting casualty. `hidden` is only a presentation hint
+that any `display` declaration overrides, and the rule existed to stop a panel
+being visible while reporting itself hidden. It never ran. Nothing failed,
+because the browser's own `[hidden] { display: none }` happened to do the job —
+so the protection was **absent while appearing to be present**, and would have
+been missed the moment any `display` rule was added to the panel.
+
+**Why no test caught either one.** Every test in this project asserts roles,
+names, states and focus. None asserts appearance, and both failures were
+purely visual until one of them crossed a measurable threshold. Only the
+target-size check has a number attached, which is why only the accordion
+tripped and the tabs case had to be found by inspection afterwards.
+
+**Generalisable rule.** *A component's stylesheet styles only the markup in its
+own template.* If component A renders an element that component B styles, the
+rule is dead. The two fixed instances follow the same shape — a parent
+coordinating projected children that render their own markup — which is the
+standard pattern for Tabs, Accordion, Table and anything else built that way.
+
+**Not yet enforced.** There is no gate for this. A static check is plausible —
+for each component, collect the class names its template emits and the class
+selectors its stylesheet declares, and report selectors that match no element
+in that template — and would have caught both cases at zero runtime cost. It is
+the natural companion to `tools/lint-gate/token-resolution.spec.mjs`, which
+catches the same category of silent CSS failure one layer down.

@@ -120,7 +120,10 @@ function fromLabelledBy(el: Element): string {
   if (!ids) return '';
   return ids
     .split(/\s+/)
-    .map((id) => el.ownerDocument.getElementById(id)?.textContent?.trim() ?? '')
+    .map((id) => {
+      const target = el.ownerDocument.getElementById(id);
+      return target ? visibleText(target) : '';
+    })
     .filter(Boolean)
     .join(' ');
 }
@@ -141,5 +144,46 @@ function fromLabelElement(el: Element): string {
 
 /** 4. Projected/among content, which is the preferred source (PRD §7.11 rule 4). */
 function fromContent(el: Element): string {
-  return el.textContent?.trim() ?? '';
+  return visibleText(el);
+}
+
+/**
+ * Text content EXCLUDING `aria-hidden` and `[hidden]` subtrees.
+ *
+ * Plain `textContent` was the original implementation here and it over-reports
+ * in exactly the case these assertions exist to catch. An icon-only button
+ * containing `<span aria-hidden="true">x</span>` has non-empty textContent and
+ * a completely empty accessible name; a table cell carrying a visually-hidden
+ * repeated column heading reports "SurnameOkonkwo" where a screen reader says
+ * "Okonkwo".
+ *
+ * This is the SAME defect that was found and fixed in
+ * `A11yAssertService.computeName` during the Sprint 1 adversarial review. The
+ * fix never reached this file, because the test harness keeps its own copy —
+ * so the runtime assertion was correct while the helper used to verify
+ * accessible names in tests quietly was not. A harness that over-reports a
+ * name cannot fail a component that has none.
+ *
+ * Deliberately duplicated rather than shared: exporting it from
+ * `@aal/a11y-core` would add public API surface for a test convenience. The
+ * duplication is instead pinned by the accessible-name block in
+ * `libs/components/src/lib/a11y-harness.spec.ts`, so the two cannot drift
+ * again silently.
+ */
+function visibleText(el: Element): string {
+  let text = '';
+
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      text += node.textContent ?? '';
+      continue;
+    }
+    if (!(node instanceof Element)) continue;
+    if (node.getAttribute('aria-hidden') === 'true') continue;
+    if (node.hasAttribute('hidden')) continue;
+
+    text += visibleText(node);
+  }
+
+  return text.trim();
 }

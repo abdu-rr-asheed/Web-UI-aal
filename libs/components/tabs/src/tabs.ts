@@ -43,6 +43,9 @@ const FOCUSABLE_SELECTOR = [
   selector: 'aal-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Its OWN stylesheet. The panel below is rendered by this component, so a
+  // rule written in AalTabs' tabs.css cannot match it — see tab-panel.css.
+  styleUrl: './tab-panel.css',
   template: `
     <!--
       The hidden ATTRIBUTE, not a CSS class. An unselected panel must be gone

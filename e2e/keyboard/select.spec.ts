@@ -55,6 +55,13 @@ test.describe('expanded — focus stays on the trigger', () => {
     await t.focus();
     await page.keyboard.press('ArrowDown');
 
+    // Wait for the attribute to appear before reading it. `getAttribute` is a
+    // single non-retrying read, so it samples whatever is in the DOM at that
+    // instant — which under parallel load is sometimes the state before
+    // Angular rendered the keypress. The test then reported "no active
+    // descendant" for a component that had one a few milliseconds later.
+    await expect(t).toHaveAttribute('aria-activedescendant', /\S/);
+
     const activeId = await t.getAttribute('aria-activedescendant');
     expect(activeId, 'no active descendant while open').toBeTruthy();
 
@@ -67,11 +74,16 @@ test.describe('expanded — focus stays on the trigger', () => {
     const t = trigger(page);
     await t.focus();
     await page.keyboard.press('ArrowDown');
+    await expect(t).toHaveAttribute('aria-activedescendant', /\S/);
     const first = await t.getAttribute('aria-activedescendant');
 
     await page.keyboard.press('ArrowDown');
-    const second = await t.getAttribute('aria-activedescendant');
 
+    // Retries until the attribute actually changes, rather than sampling once
+    // and calling an unrendered keypress a failure to move.
+    await expect(t).not.toHaveAttribute('aria-activedescendant', first!);
+
+    const second = await t.getAttribute('aria-activedescendant');
     expect(second).not.toBe(first);
   });
 });
