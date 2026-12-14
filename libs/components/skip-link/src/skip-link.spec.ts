@@ -55,6 +55,18 @@ const setup = () =>
  *   - the link not being rendered, or rendered outside document.body.
  *   - user-event judging it invisible via computed display/visibility.
  *   - leftover DOM from earlier files changing what the first Tab reaches.
+ *
+ * ## Call this ONLY when the assertion is already failing
+ *
+ * A template literal in an `expect` message is evaluated eagerly, so an
+ * inlined `${tabDiagnostic()}` runs a dozen DOM queries between `user.tab()`
+ * and the check on EVERY run, passing or not. If the defect is a race — which
+ * is the leading explanation — that is enough work to widen the window and
+ * hide the thing being measured. A probe that perturbs its own experiment is
+ * worse than no probe, because the green run it produces looks like evidence.
+ *
+ * Both call sites therefore capture `document.activeElement` first and build
+ * the message only on the failing branch.
  */
 const tabDiagnostic = (): string => {
   const link = document.querySelector('a[href="#main"]');
@@ -114,10 +126,14 @@ describe('AalSkipLink', () => {
       expect(document.activeElement, 'focus did not start at the document body').toBe(document.body);
 
       await user.tab();
+      // activeElement is captured FIRST and the diagnostic is built only when
+      // the assertion is going to fail — see the note on tabDiagnostic().
+      const landed = document.activeElement;
+      const link = screen.getByRole('link', { name: 'Skip to main content' });
       expect(
-        document.activeElement,
-        `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
-      ).toBe(screen.getByRole('link', { name: 'Skip to main content' }));
+        landed,
+        landed === link ? undefined : `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
+      ).toBe(link);
     });
 
     it('accepts projected content in place of the default label', async () => {
@@ -162,10 +178,14 @@ describe('AalSkipLink', () => {
       await user.tab();
       // Separated from the Enter below: if the Tab is what fails, the failure
       // should say so rather than blaming the activation that never ran.
+      // activeElement is captured FIRST and the diagnostic is built only when
+      // the assertion is going to fail — see the note on tabDiagnostic().
+      const landed = document.activeElement;
+      const link = screen.getByRole('link', { name: 'Skip to main content' });
       expect(
-        document.activeElement,
-        `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
-      ).toBe(screen.getByRole('link', { name: 'Skip to main content' }));
+        landed,
+        landed === link ? undefined : `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
+      ).toBe(link);
 
       await user.keyboard('{Enter}');
 
