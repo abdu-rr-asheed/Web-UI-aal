@@ -1,0 +1,16 @@
+/**
+ * Accordion container (APG Accordion, PRD §9.9).
+ *
+ * ONLY the container lives here. Everything inside a section — the heading,
+ * the trigger, the panel — is rendered by AalAccordionPanel and must be styled
+ * in accordion-panel.css, because Angular's emulated encapsulation scopes a
+ * stylesheet to the component that declares it. Rules written here for
+ * child-rendered markup match nothing; see the note at the top of that file.
+ */
+
+.aal-accordion {
+  display: flex;
+  flex-direction: column;
+  border: var(--aal-border-width-thin) solid var(--aal-color-border-default);
+  border-radius: var(--aal-radius-md);
+}

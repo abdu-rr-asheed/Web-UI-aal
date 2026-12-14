@@ -1,0 +1,237 @@
+/**
+ * Data table — static mode (APG Table, PRD §9.8).
+ *
+ * The stacking breakpoint is a literal because CSS custom properties cannot be
+ * used in a media query condition. 40em rather than px so the stack follows
+ * the user's text size: at 200% zoom (SC 1.4.4) the stacked layout arrives at
+ * a wider viewport, which is when it is actually needed.
+ */
+
+.aal-table__scroller {
+  overflow-x: auto;
+}
+
+.aal-table__scroller:focus-visible {
+  outline: var(--aal-focus-ring-width) solid var(--aal-color-focus-outer);
+  outline-offset: var(--aal-focus-ring-offset);
+}
+
+.aal-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--aal-font-size-md);
+  line-height: var(--aal-font-line-height-body);
+}
+
+.aal-table__caption {
+  margin-block-end: var(--aal-space-2);
+  color: var(--aal-color-text-default);
+  font-weight: var(--aal-font-weight-bold);
+  text-align: start;
+}
+
+.aal-table__summary {
+  display: block;
+  color: var(--aal-color-text-muted);
+  font-size: var(--aal-font-size-sm);
+  font-weight: var(--aal-font-weight-regular);
+}
+
+.aal-table th,
+.aal-table td {
+  padding: var(--aal-space-2) var(--aal-space-3);
+  border-block-end: var(--aal-border-width-thin) solid var(--aal-color-border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+.aal-table thead th {
+  border-block-end: var(--aal-border-width-medium) solid var(--aal-color-border-strong);
+  background: var(--aal-color-surface-sunken);
+  font-weight: var(--aal-font-weight-bold);
+}
+
+.aal-table tbody th {
+  font-weight: var(--aal-font-weight-medium);
+}
+
+.aal-table__cell--numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sort control fills the header cell, so the whole heading is the target
+   rather than just the word (AR-09 / SC 2.5.8). */
+.aal-table__sort {
+  min-block-size: var(--aal-target-comfortable);
+
+  display: inline-flex;
+  gap: var(--aal-space-2);
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--aal-space-1) 0;
+  border: var(--aal-border-width-thin) solid transparent;
+  border-radius: var(--aal-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aal-table__sort:hover {
+  text-decoration: underline;
+}
+
+.aal-table__sort:focus-visible {
+  outline: var(--aal-focus-ring-width) solid var(--aal-color-focus-outer);
+  outline-offset: var(--aal-focus-ring-offset);
+  box-shadow: 0 0 0 var(--aal-focus-ring-width) var(--aal-color-focus-inner);
+}
+
+.aal-table__sort-icon {
+  flex-shrink: 0;
+  color: var(--aal-color-text-muted);
+}
+
+.aal-table__select-cell {
+  inline-size: var(--aal-target-comfortable);
+}
+
+.aal-table__row--selected {
+  background: var(--aal-color-selected-bg);
+}
+
+.aal-table__empty {
+  padding: var(--aal-space-5) var(--aal-space-3);
+  color: var(--aal-color-text-muted);
+  text-align: center;
+}
+
+/*
+  The repeated column heading, for the stacked layout only. Hidden here rather
+  than absent, so the stacked rules below only have to reveal it.
+*/
+.aal-table__stacked-label {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Stacked reflow at narrow widths (AR-17 / SC 1.4.10)                        */
+/* ------------------------------------------------------------------------ */
+
+@media (width < 40em) {
+  /*
+    display: block is widely said to remove the native table role mapping,
+    which is why this component's markup carries explicit roles throughout.
+
+    Measured, that is not what happens — at least not in current Chromium.
+    Reading the real accessibility tree through CDP, table / row / cell /
+    columnheader / rowheader are identical with the roles and without them, at
+    this width and at desktop width (D-010). The roles are kept on narrower
+    grounds; see the component's doc comment. Do not repeat the original claim
+    without re-measuring it.
+  */
+  .aal-table,
+  .aal-table thead,
+  .aal-table tbody,
+  .aal-table tr,
+  .aal-table th,
+  .aal-table td {
+    display: block;
+  }
+
+  /*
+    The header row STAYS VISIBLE when stacked, as a compact sort bar.
+
+    It was originally clipped to 1px, on the reasoning that each value repeats
+    its column heading below so the header row is redundant. That was wrong,
+    and the reflow suite caught it: the sort buttons live inside the header
+    row, so clipping it left real controls 1px tall. They were still in the tab
+    order — a keyboard user could focus a control that was invisible and
+    unclickable, failing SC 2.5.8 and SC 2.4.7 at once.
+
+    `display: none` would have been worse: it removes the sort controls
+    entirely, which is a loss of functionality at 320px and therefore a
+    SC 1.4.10 failure in its own right.
+
+    So the headings appear twice at this width — once as sort controls, once
+    beside each value. That redundancy is the price of keeping one
+    implementation at both widths, and it is the right way round: visible
+    duplication a user can ignore beats an invisible control they cannot use.
+  */
+  .aal-table thead {
+    margin-block-end: var(--aal-space-3);
+  }
+
+  .aal-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--aal-space-2);
+    align-items: center;
+  }
+
+  .aal-table thead th {
+    flex: 0 1 auto;
+    border-block-end: 0;
+    background: transparent;
+  }
+
+  .aal-table thead .aal-table__sort {
+    inline-size: auto;
+    padding: var(--aal-space-1) var(--aal-space-2);
+    border-color: var(--aal-color-border-default);
+  }
+
+  .aal-table tr {
+    margin-block-end: var(--aal-space-3);
+    border: var(--aal-border-width-thin) solid var(--aal-color-border-default);
+    border-radius: var(--aal-radius-md);
+  }
+
+  .aal-table th,
+  .aal-table td {
+    display: flex;
+    gap: var(--aal-space-3);
+    justify-content: space-between;
+    border-block-end: var(--aal-border-width-thin) solid var(--aal-color-border-subtle);
+    text-align: start;
+  }
+
+  .aal-table tr > :last-child {
+    border-block-end: 0;
+  }
+
+  /*
+    The column heading, repeated beside every value. aria-hidden in the
+    markup: the accessibility tree already associates the cell with its
+    header, so this is restoring for the SIGHTED user the association that
+    column alignment was carrying on a wide screen.
+  */
+  .aal-table__stacked-label {
+    display: block;
+    color: var(--aal-color-text-muted);
+    font-weight: var(--aal-font-weight-bold);
+  }
+
+  .aal-table__cell--numeric {
+    text-align: end;
+  }
+
+  .aal-table__select-cell {
+    inline-size: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .aal-table__sort:focus-visible,
+  .aal-table__scroller:focus-visible {
+    outline-color: Highlight;
+  }
+
+  /* Selected rows are distinguished by background, which forced colours
+     replace — so the row needs a real border to stay distinguishable. */
+  .aal-table__row--selected {
+    outline: var(--aal-border-width-medium) solid Highlight;
+  }
+}

@@ -15,14 +15,17 @@ import { AalTab, AalTabs } from '@aal/components/tabs';
 import { AalMenu } from '@aal/components/menu';
 import { AalBreadcrumb } from '@aal/components/breadcrumb';
 import { AalPagination } from '@aal/components/pagination';
+import { AalTable } from '@aal/components/table';
+import { AalAccordion, AalAccordionPanel } from '@aal/components/accordion';
 import type { AalSelectOption } from '@aal/components/select';
 import type { AalRadioOption } from '@aal/components/choice';
 import type { AalNavItem } from '@aal/components/nav';
 import type { AalMenuItem } from '@aal/components/menu';
 import type { AalBreadcrumbItem } from '@aal/components/breadcrumb';
+import type { AalTableColumn } from '@aal/components/table';
 
 @Component({
-  imports: [RouterOutlet, AalButton, AalLink, AalSkipLink, AalTextField, AalCheckbox, AalSwitch, AalRadioGroup, AalSelect, AalNativeSelect, AalDialog, AalAlert, AalDisclosure, AalTooltip, AalNav, AalTabs, AalTab, AalMenu, AalBreadcrumb, AalPagination],
+  imports: [RouterOutlet, AalButton, AalLink, AalSkipLink, AalTextField, AalCheckbox, AalSwitch, AalRadioGroup, AalSelect, AalNativeSelect, AalDialog, AalAlert, AalDisclosure, AalTooltip, AalNav, AalTabs, AalTab, AalMenu, AalBreadcrumb, AalPagination, AalTable, AalAccordion, AalAccordionPanel],
   selector: 'aal-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -84,4 +87,33 @@ export class App {
 
   protected readonly lastAction = signal('');
   protected readonly resultsPage = signal(4);
+
+  /**
+   * Data table demo. Native <table> semantics (ADR-0006) — the docs app is the
+   * Playwright and Lighthouse audit target, so this is the real component
+   * under audit rather than markup that resembles it.
+   */
+  protected readonly teamColumns: AalTableColumn<TeamRow>[] = [
+    { id: 'name', header: 'Team', value: (r) => r.name, sortable: true, rowHeader: true },
+    { id: 'lead', header: 'Lead', value: (r) => r.lead },
+    { id: 'people', header: 'People', value: (r) => r.people, sortable: true, numeric: true },
+  ];
+
+  protected readonly teamRows: TeamRow[] = [
+    { id: 't1', name: 'Platform', lead: 'A. Okonkwo', people: 9 },
+    { id: 't2', name: 'Accessibility', lead: 'B. Abara', people: 10 },
+    { id: 't3', name: 'Design systems', lead: 'C. Zhang', people: 2 },
+    { id: 't4', name: 'Research', lead: 'D. Mensah', people: 4 },
+  ];
+
+  protected readonly teamKey = (row: TeamRow) => row.id;
+  protected readonly selectedTeams = signal<readonly string[]>([]);
+  protected readonly openSections = signal<readonly number[]>([]);
+}
+
+interface TeamRow {
+  readonly id: string;
+  readonly name: string;
+  readonly lead: string;
+  readonly people: number;
 }

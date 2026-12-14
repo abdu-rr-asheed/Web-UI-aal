@@ -1,0 +1,118 @@
+/**
+ * Accordion section — styles for markup rendered by AalAccordionPanel.
+ *
+ * SEPARATE from accordion.css deliberately. Angular's emulated view
+ * encapsulation scopes a stylesheet to the component that declares it, by
+ * stamping its template's elements with a `_ngcontent-*` attribute. The
+ * trigger and panel below are rendered by *this* component, so they carry
+ * AalAccordionPanel's attribute and not AalAccordion's — which means rules for
+ * them written in the parent's stylesheet match nothing at all.
+ *
+ * That is exactly what happened: every rule here originally lived in
+ * accordion.css on the parent, and the entire stylesheet was dead. The button
+ * rendered with the browser's default `min-block-size: 0`, `padding: 1px 6px`
+ * and `display: inline-block`, which put it under the 24px minimum and failed
+ * SC 2.5.8. The reflow suite caught it. Nothing else would have: the component
+ * looked merely unstyled, and no test asserts appearance.
+ */
+
+:host {
+  display: block;
+}
+
+/*
+  The heading carries no visual weight of its own — the trigger inside it is
+  styled instead. Resetting the margin and size keeps the HEADING LEVEL a
+  semantic choice rather than a typographic one, so an author can pick the
+  level the document outline needs without the accordion changing size.
+*/
+.aal-accordion__heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.aal-accordion__trigger {
+  /* AR-09 / SC 2.5.8 */
+  min-block-size: var(--aal-target-comfortable);
+
+  display: flex;
+  gap: var(--aal-space-2);
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--aal-space-3);
+  border: 0;
+  border-block-start: var(--aal-border-width-thin) solid var(--aal-color-border-subtle);
+  background: transparent;
+  color: var(--aal-color-text-default);
+  font-family: inherit;
+  font-size: var(--aal-font-size-md);
+  font-weight: var(--aal-font-weight-medium);
+  line-height: var(--aal-font-line-height-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+/*
+  The container draws its own border above the first section already.
+  `:host(:first-of-type)` rather than a parent-to-child descendant selector,
+  which encapsulation would prevent from matching — the same trap this file
+  exists to avoid.
+*/
+:host(:first-of-type) .aal-accordion__trigger {
+  border-block-start: 0;
+}
+
+.aal-accordion__trigger:hover:not(:disabled) {
+  background: var(--aal-color-surface-raised);
+}
+
+.aal-accordion__trigger:focus-visible {
+  outline: var(--aal-focus-ring-width) solid var(--aal-color-focus-outer);
+  /*
+    Inset rather than outset. The triggers sit flush against each other, so an
+    outset ring is clipped by the neighbouring section and the user sees only
+    part of the indicator — a focus-visibility failure (SC 2.4.7) that appears
+    on the middle sections and never on the one you test first.
+  */
+  outline-offset: calc(-1 * var(--aal-focus-ring-width));
+  box-shadow: inset 0 0 0 var(--aal-focus-ring-width) var(--aal-color-focus-inner);
+}
+
+.aal-accordion__trigger:disabled {
+  color: var(--aal-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.aal-accordion__marker {
+  flex-shrink: 0;
+}
+
+.aal-accordion__label {
+  flex: 1 1 auto;
+}
+
+.aal-accordion__panel {
+  padding: var(--aal-space-3) var(--aal-space-3) var(--aal-space-4) var(--aal-space-6);
+  line-height: var(--aal-font-line-height-body);
+}
+
+/*
+  `hidden` is only a presentation hint, and any `display` declaration beats it.
+  A panel styled `display: block` would stay on screen while reporting itself
+  hidden to assistive technology — the screen and the accessibility tree
+  disagreeing, which is worse than either failure alone.
+*/
+.aal-accordion__panel[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .aal-accordion__trigger:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .aal-accordion__trigger:disabled {
+    color: GrayText;
+  }
+}

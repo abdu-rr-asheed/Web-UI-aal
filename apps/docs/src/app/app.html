@@ -174,6 +174,57 @@
     </aal-tabs>
   </section>
 
+  <section aria-labelledby="table-heading">
+    <h2 id="table-heading">Data table</h2>
+    <p>
+      A real <code>&lt;table&gt;</code>, not a CSS grid of <code>&lt;div&gt;</code>s
+      (ADR-0006). Press a column heading to sort — the new order is announced, not
+      just drawn. Narrow the window below 40em and the table stacks, repeating each
+      column heading beside its value.
+    </p>
+
+    <aal-table
+      caption="Teams"
+      summary="Headcount as at December 2026."
+      [columns]="teamColumns"
+      [rows]="teamRows"
+      [rowKey]="teamKey"
+      [selectable]="true"
+      (selectionChange)="selectedTeams.set($event)"
+    />
+
+    @if (selectedTeams().length > 0) {
+      <p>{{ selectedTeams().length }} team(s) selected.</p>
+    }
+  </section>
+
+  <section aria-labelledby="accordion-heading">
+    <h2 id="accordion-heading">Accordion</h2>
+    <p>
+      Every section is a real heading, so "next heading" steps through them — the
+      reason an accordion is more than a stack of disclosures. Press
+      <kbd>↓</kbd> and <kbd>↑</kbd> on a header to move between sections, and
+      <kbd>Home</kbd> / <kbd>End</kbd> to jump to either end. Type into the card
+      field, collapse the section and open it again: what you typed is still there.
+    </p>
+
+    <aal-accordion [headingLevel]="3" (expandedChange)="openSections.set($event)">
+      <aal-accordion-panel heading="Delivery address">
+        <p>Where the order is going.</p>
+      </aal-accordion-panel>
+      <aal-accordion-panel heading="Payment">
+        <aal-text-field label="Card number" autocomplete="cc-number" hint="16 digits, no spaces" />
+      </aal-accordion-panel>
+      <aal-accordion-panel heading="Gift options">
+        <p>Wrapping and a message.</p>
+      </aal-accordion-panel>
+    </aal-accordion>
+
+    @if (openSections().length > 0) {
+      <p>{{ openSections().length }} section(s) open.</p>
+    }
+  </section>
+
   <router-outlet />
 </main>
 

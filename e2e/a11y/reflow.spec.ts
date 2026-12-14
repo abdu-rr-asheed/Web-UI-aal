@@ -91,6 +91,59 @@ test.describe('navigation reflows rather than scrolling (AR-17)', () => {
   });
 });
 
+test.describe('the data table stacks WITHOUT losing its semantics (AR-17)', () => {
+  test('the table actually stacks', async ({ page }) => {
+    const display = await page.evaluate(() => {
+      const t = document.querySelector('table');
+      return t ? getComputedStyle(t).display : null;
+    });
+    expect(display, 'the table did not switch to the stacked layout').toBe('block');
+  });
+
+  test('the computed tree STILL reports a table', async ({ page }) => {
+    /**
+     * A regression guard on a property that currently holds — NOT proof that
+     * AalTable's explicit roles are rescuing it.
+     *
+     * The component was written on the widely-repeated rule that
+     * `display: block` removes the native table mapping. Measured against
+     * Chromium's real accessibility tree, it does not: the roles exposed are
+     * identical with and without the explicit attributes, at this width and at
+     * desktop width (D-010).
+     *
+     * The assertion is still worth making. It is the only width at which a
+     * regression here would be visible, and whether the property holds in
+     * Firefox and WebKit cannot currently be measured at all — Playwright
+     * reports its own ARIA computation there rather than those engines' trees.
+     */
+    await expect(page.getByRole('table', { name: /Teams/ })).toBeVisible();
+  });
+
+  test('rows, row headers and cells survive the stack', async ({ page }) => {
+    const table = page.getByRole('table', { name: /Teams/ });
+    await expect(table.getByRole('rowheader')).toHaveCount(4);
+    expect(await table.getByRole('row').count()).toBeGreaterThan(4);
+    expect(await table.getByRole('cell').count()).toBeGreaterThan(0);
+  });
+
+  test('every value carries its column heading, visibly', async ({ page }) => {
+    // Stacking destroys the column alignment that was carrying the
+    // header-to-value association for a SIGHTED user. The accessibility tree
+    // still has that association, so the repeated label is aria-hidden.
+    const labels = page.locator('.aal-table__stacked-label').first();
+    await expect(labels).toBeVisible();
+    await expect(labels).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('the repeated heading does not reach the accessible name', async ({ page }) => {
+    // Otherwise every cell is announced as "Team Platform" and the heading is
+    // read twice — once from the column header, once from the repeat.
+    await expect(
+      page.getByRole('table', { name: /Teams/ }).getByRole('rowheader', { name: 'Platform' }),
+    ).toBeVisible();
+  });
+});
+
 test.describe('nothing is lost at 320px', () => {
   test('every control still meets the 24px target minimum (SC 2.5.8)', async ({ page }) => {
     /**

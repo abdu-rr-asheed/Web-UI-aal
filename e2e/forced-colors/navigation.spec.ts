@@ -128,6 +128,54 @@ test.describe('controls keep a visible boundary', () => {
   });
 });
 
+test.describe('the data table survives forced colours', () => {
+  test('the sorted column keeps a visible indicator', async ({ page }) => {
+    // The sort arrow is a text glyph rather than a background image, so it
+    // survives where a CSS-drawn chevron would not: background-image is simply
+    // not painted in forced-colors mode.
+    await page
+      .getByRole('table', { name: /Teams/ })
+      .getByRole('button', { name: /Team/ })
+      .click();
+
+    const header = page.getByRole('columnheader', { name: /Team/ });
+    await expect(header).toHaveAttribute('aria-sort', 'ascending');
+
+    const iconText = await page.locator('.aal-table__sort-icon').first().textContent();
+    expect(iconText?.trim(), 'the sort direction has no visible indicator').not.toBe('');
+  });
+
+  test('a selected row is distinguished by an outline, not only a background', async ({ page }) => {
+    // Background colours are replaced wholesale by the user's palette, so a
+    // row highlighted only by background becomes indistinguishable from the
+    // rest. The outline is what carries it here.
+    await page.getByRole('checkbox', { name: 'Select row: Platform' }).check();
+
+    const outline = await page.evaluate(() => {
+      const row = document.querySelector('.aal-table__row--selected');
+      if (!row) return null;
+      const s = getComputedStyle(row);
+      return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+    });
+
+    expect(outline, 'no row is marked selected').not.toBeNull();
+    expect(outline!.style).not.toBe('none');
+    expect(outline!.width).toBeGreaterThan(0);
+  });
+
+  test('the sort button keeps a visible focus outline', async ({ page }) => {
+    await page
+      .getByRole('table', { name: /Teams/ })
+      .getByRole('button', { name: /Team/ })
+      .focus();
+
+    const width = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.activeElement!).outlineWidth),
+    );
+    expect(width).toBeGreaterThanOrEqual(2);
+  });
+});
+
 test.describe('nothing opts out of the user palette', () => {
   test('no element sets forced-color-adjust: none', async ({ page }) => {
     // forced-color-adjust: none tells the OS "keep my colours" and is
