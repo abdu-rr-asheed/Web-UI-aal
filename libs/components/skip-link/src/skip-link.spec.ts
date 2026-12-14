@@ -35,6 +35,45 @@ class SkipHost {}
 const setup = () =>
   render(SkipHost, { providers: [provideAal({ assertions: 'off' })] });
 
+/**
+ * Everything that could explain `user.tab()` moving nothing.
+ *
+ * Two tests in this file have failed on Ubuntu CI since Sprint 2 while passing
+ * on Windows every time, including with a single forced worker. The
+ * instrumentation added in Sprint 4 eliminated the first hypothesis: the
+ * precondition assertion showed focus WAS on document.body before the Tab, so
+ * nothing had leaked focus in from an earlier test.
+ *
+ * What remains is that user-event found nothing tabbable. The candidates it
+ * cannot distinguish on its own are captured here:
+ *
+ *   - a stray `inert` left in the shared document. Angular's unit-test builder
+ *     defaults `--isolate` to FALSE, so spec files share one jsdom per worker,
+ *     and AalDialog deliberately marks background content inert. A leftover
+ *     would make every element unreachable while leaving `.focus()` working,
+ *     which fits every symptom.
+ *   - the link not being rendered, or rendered outside document.body.
+ *   - user-event judging it invisible via computed display/visibility.
+ *   - leftover DOM from earlier files changing what the first Tab reaches.
+ */
+const tabDiagnostic = (): string => {
+  const link = document.querySelector('a[href="#main"]');
+  const style = link ? getComputedStyle(link) : null;
+  return JSON.stringify({
+    activeElement: document.activeElement?.tagName,
+    linkInDocument: !!link,
+    linkInBody: !!link && document.body.contains(link),
+    display: style?.display,
+    visibility: style?.visibility,
+    linkInsideInert: !!link?.closest('[inert]'),
+    inertElementsInDocument: document.querySelectorAll('[inert]').length,
+    tabbables: document.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ).length,
+    bodyChildren: document.body.children.length,
+  });
+};
+
 describe('AalSkipLink', () => {
   describe('structure (SC 2.4.1)', () => {
     it('renders a real anchor pointing at the target fragment', async () => {
@@ -75,7 +114,10 @@ describe('AalSkipLink', () => {
       expect(document.activeElement, 'focus did not start at the document body').toBe(document.body);
 
       await user.tab();
-      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Skip to main content' }));
+      expect(
+        document.activeElement,
+        `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
+      ).toBe(screen.getByRole('link', { name: 'Skip to main content' }));
     });
 
     it('accepts projected content in place of the default label', async () => {
@@ -115,7 +157,16 @@ describe('AalSkipLink', () => {
       const user = userEvent.setup();
       await setup();
 
+      expect(document.activeElement, 'focus did not start at the document body').toBe(document.body);
+
       await user.tab();
+      // Separated from the Enter below: if the Tab is what fails, the failure
+      // should say so rather than blaming the activation that never ran.
+      expect(
+        document.activeElement,
+        `Tab moved focus nowhere. State: ${tabDiagnostic()}`,
+      ).toBe(screen.getByRole('link', { name: 'Skip to main content' }));
+
       await user.keyboard('{Enter}');
 
       // Focus is now on <main>; the nav links are behind us.
