@@ -25,7 +25,8 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build -o dist/storybook",
     "serve:dist": "node tools/static-server.mjs dist/docs/browser 4173",
-    "lighthouse": "lhci autorun --config=lighthouserc.cjs"
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
+    "report": "node tools/report-generator/index.mjs"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

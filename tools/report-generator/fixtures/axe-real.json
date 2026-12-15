@@ -1,0 +1,24 @@
+{
+  "scanId": "home",
+  "engine": "chromium",
+  "url": "http://localhost:4178/",
+  "timestamp": "2026-12-15T06:11:39.386Z",
+  "ruleTags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "counts": {
+    "violations": 0,
+    "passes": 31,
+    "incomplete": 2,
+    "inapplicable": 32,
+    "critical": 0,
+    "serious": 0,
+    "moderate": 0,
+    "minor": 0
+  },
+  "violations": []
+}

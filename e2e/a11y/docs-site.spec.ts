@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { recordAxeScan } from '../axe-report';
 
 /**
  * Page-level accessibility of the documentation site (PRD NFR-13, TR-04, TR-08).
@@ -33,10 +34,16 @@ function assertNoBlockingViolations(
 }
 
 test.describe('docs site — WCAG 2.2 AA', () => {
-  test('home route has no blocking violations', async ({ page }) => {
+  test('home route has no blocking violations', async ({ page, browserName }) => {
     await page.goto('/');
-    const { violations } = await scan(page).analyze();
-    assertNoBlockingViolations(violations);
+    const results = await scan(page).analyze();
+
+    // Persisted BEFORE the assertion: a scan that FAILS is the one whose
+    // detail is wanted, and anything written after a failing expect never
+    // runs (BR-02).
+    recordAxeScan('home', browserName, page.url(), WCAG_22_AA, results);
+
+    assertNoBlockingViolations(results.violations);
   });
 
   test('reports colour-contrast results, which jsdom cannot compute at all', async ({ page }) => {

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.0",
+  "tool": "aal-contrast-validator",
+  "spec": "WCAG 2.2 relative luminance / contrast ratio",
+  "commit": "41992a7",
+  "themes": [
+    "light",
+    "dark",
+    "high-contrast"
+  ],
+  "summary": {
+    "checks": 120,
+    "passed": 120,
+    "failed": 0,
+    "errors": 0
+  },
+  "exemptions": [
+    {
+      "token": "color.border.subtle",
+      "sc": "1.4.11",
+      "reason": "Purely decorative dividers that convey no information and do not bound an interactive control. 1.4.11 applies to parts required to identify a component or its state; these are neither. Every INFORMATIVE boundary uses color.border.default, which is contract-checked.",
+      "decided": "2026-08-21",
+      "review": "Re-confirm during the expert WCAG review (PRD \u00a713.2) \u2014 if any component uses border.subtle to bound a control, this exemption is void and that component is the defect."
+    },
+    {
+      "token": "color.surface.scrim",
+      "sc": "1.4.11",
+      "reason": "Modal backdrop. Decorative dimming only; inertness is conveyed by the `inert` attribute and focus trapping (AR-15), never by the scrim's appearance.",
+      "decided": "2026-08-21",
+      "review": "Re-confirm during expert review."
+    },
+    {
+      "token": "color.selected.bg",
+      "sc": "1.4.11",
+      "reason": "Decorative reinforcement of selection, not the indicator itself. The perceivable state change is carried by color.selected.border (contract 'selected-indicator', 3:1 enforced) plus aria-selected in the accessibility tree (AR-16). The tint stays subtle deliberately: raising it to 3:1 against the page would force selected.text down toward the 4.5:1 floor and make selected rows visually shout.",
+      "decided": "2026-08-21",
+      "review": "VOID IF: any component conveys selection using selected.bg WITHOUT also rendering selected.border. Check every component that has a selected state \u2014 Listbox option, Tabs tab, Table row, Menu item \u2014 during the expert WCAG review (PRD \u00a713.2). If one relies on the tint alone, that component is the defect and this exemption does not cover it.",
+      "originally-failed": "1.24:1 (light), 1.20:1 (dark) \u2014 recorded so the audit trail shows this exemption came from a real failure that was designed out, not from a threshold that was lowered."
+    },
+    {
+      "declined-exemption": "color.text.disabled",
+      "sc": "1.4.3",
+      "reason": "WCAG 1.4.3 exempts text in inactive user-interface components. AAL declines that exemption and holds disabled text to 4.5:1 anyway: a user who cannot read a disabled control cannot tell WHAT is unavailable, and the exemption exists for legacy reasons rather than user benefit. Recorded here so that exceeding the standard is visibly a decision.",
+      "decided": "2026-08-21"
+    }
+  ],
+  "results": [
+    {
+      "theme": "light",
+      "contract": "body-text",
+      "fg": "color.text.default",
+      "fgValue": "#10131a",
+      "bg": "color.surface.default",
+      "bgValue": "#ffffff",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 18.58,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "contract": "body-text-raised",
+      "fg": "color.text.default",
+      "fgValue": "#10131a",
+      "bg": "color.surface.raised",
+      "bgValue": "#f7f8fa",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 17.48,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "contract": "body-text-sunken",
+      "fg": "color.text.default",
+      "fgValue": "#10131a",
+      "bg": "color.surface.sunken",
+      "bgValue": "#eef0f4",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 16.28,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "contract": "body-text-overlay",
+      "fg": "color.text.default",
+      "fgValue": "#10131a",
+      "bg": "color.surface.overlay",
+      "bgValue": "#ffffff",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 18.58,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "contract": "muted-text",
+      "fg": "color.text.muted",
+      "fgValue": "#5a6376",
+      "bg": "color.surface.default",
+      "bgValue": "#ffffff",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 6.03,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "contract": "muted-text-raised",
+      "fg": "color.text.muted",
+      "fgValue": "#5a6376",
+      "bg": "color.surface.raised",
+      "bgValue": "#f7f8fa",
+      "rule": "text",
+      "required": 4.5,
+      "actual": 5.67,
+      "sc": "1.4.3 Contrast (Minimum)",
+      "level": "AA",
+      "requirement": "AR-07",
+      "pass": true
+    }
+  ],
+  "findings": [],
+  "_fixtureNote": "Captured verbatim from tools/contrast-validator output, then truncated to 6 of 120 results to keep the fixture readable. The summary block is untouched, so the summary-vs-recount branches are both exercised."
+}

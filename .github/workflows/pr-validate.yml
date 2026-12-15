@@ -180,11 +180,16 @@ jobs:
       - name: Run ${{ matrix.project }}
         run: npx playwright test --project=${{ matrix.project }}
 
+      # BR-02 — the machine-readable axe output itself, not just the test
+      # result. Until 2026-12-15 nothing wrote this: axe ran, was asserted on
+      # in memory and discarded, so the MUST was unmet while appearing met.
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: playwright-${{ matrix.project }}
-          path: reports/playwright/
+          name: audit-${{ matrix.project }}
+          path: |
+            reports/playwright/
+            reports/axe/
           retention-days: 30
 
   # ---------------------------------------------------------------------------
@@ -233,6 +238,65 @@ jobs:
           retention-days: 90
 
   # ---------------------------------------------------------------------------
+  # PRD §12.2 job J10 / BR-02. Merges axe + Lighthouse + Pa11y + contrast into
+  # one dashboard and one summary.json.
+  #
+  # `if: always()` and `--strict`, together, are the point: the generator
+  # treats a MISSING source as a failure, so a run where axe produced nothing
+  # is reported as unverified rather than clean. Skipping this job when an
+  # upstream one failed would hide exactly the case it exists to catch.
+  # ---------------------------------------------------------------------------
+  report:
+    name: Audit dashboard (BR-02)
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [static, e2e, page-audits]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Every producer's artefacts, merged back into reports/ by name.
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: audit-*
+          path: reports-download
+          merge-multiple: true
+        continue-on-error: true
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: page-audit-reports
+          path: reports-download
+        continue-on-error: true
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: contrast-report
+          path: reports-download/contrast
+        continue-on-error: true
+
+      - name: Assemble reports/
+        run: |
+          mkdir -p reports
+          cp -r reports-download/. reports/ 2>/dev/null || true
+          echo "--- collected ---"
+          find reports -name '*.json' | head -40
+
+      - name: Generate dashboard
+        run: node tools/report-generator/index.mjs --strict
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: audit-dashboard
+          path: reports/dashboard/
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
   # Single required status check. Branch protection points at this one job, so
   # adding a matrix entry above cannot silently escape the gate.
   # ---------------------------------------------------------------------------
@@ -240,7 +304,7 @@ jobs:
     name: Accessibility quality gate
     runs-on: ubuntu-latest
     if: always()
-    needs: [static, unit, build, e2e, page-audits]
+    needs: [static, unit, build, e2e, page-audits, report]
     steps:
       - name: Evaluate PRD §12.3 thresholds
         run: |
