@@ -26,9 +26,17 @@
     "build-storybook": "storybook build -o dist/storybook",
     "serve:dist": "node tools/static-server.mjs dist/docs/browser 4173",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
-    "report": "node tools/report-generator/index.mjs"
+    "report": "node tools/report-generator/index.mjs",
+    "changeset": "changeset",
+    "release:dry-run": "node tools/release/publish.mjs --dry-run"
   },
   "private": true,
+  "workspaces": [
+    "libs/tokens",
+    "libs/a11y-core",
+    "libs/primitives",
+    "libs/components"
+  ],
   "packageManager": "npm@11.12.1",
   "dependencies": {
     "@angular/common": "^22.1.0",
@@ -46,6 +54,7 @@
     "@angular/cli": "^22.1.5",
     "@angular/compiler-cli": "^22.1.0",
     "@axe-core/playwright": "^4.13.0",
+    "@changesets/cli": "^2.31.1",
     "@compodoc/compodoc": "^2.0.0",
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "^0.15.1",

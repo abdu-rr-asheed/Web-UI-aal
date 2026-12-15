@@ -1,0 +1,258 @@
+name: release
+
+# PRD §12.1 / BR-03. One workflow, three states, decided before any work runs:
+#
+#   version — .changeset/ holds unreleased entries. Open or update a "Version
+#     Packages" PR that runs `changeset version` (bumps libs/*/package.json,
+#     writes the changelogs) and nothing else. Nothing is published.
+#
+#   publish — that PR has been merged, so .changeset/ is empty again, the
+#     versions have moved off the 0.0.0 placeholder, and no tag exists for the
+#     current version yet. Build, re-run the gate, re-run the axe audit,
+#     publish to npm with provenance, tag, and cut a GitHub Release with the
+#     audit artefacts attached.
+#
+#   none — an ordinary push to main: a doc fix, a test, anything without a
+#     changeset. Do nothing at all. This state is why the detection runs
+#     first and everything else is conditional: pr-validate already runs on
+#     pushes to main, so repeating the full gate here on every commit would
+#     double the CI spend for no information (PRD §17 risk R11), and running
+#     the publish path would fail the job on a placeholder version that is
+#     doing exactly what it is supposed to do.
+#
+# `publish` is only ever reached by merging a PR that pr-validate already
+# passed, so this workflow is not a second full gate. It does rebuild from a
+# clean checkout and re-run the accessibility suites, because what gets
+# published has to be built and checked by the run that publishes it. A CI
+# artefact is a claim about a commit; a tarball on npm is a claim to everyone
+# who installs it.
+#
+# Secrets: NPM_TOKEN (an npm automation token for the @aal scope). Provenance
+# itself needs no secret — it uses the OIDC id-token below.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24.15.0'
+
+jobs:
+  release:
+    name: Version or publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # version PR branch, git tags, GitHub Release
+      pull-requests: write # the "Version Packages" PR
+      id-token: write # OIDC — this is what makes --provenance possible
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # changesets needs history; so does `changeset tag`
+
+      # -----------------------------------------------------------------------
+      # Which state are we in? Cheap, and first, so an ordinary push to main
+      # costs one checkout and nothing else.
+      #
+      # Counting the files rather than parsing `changeset status`: status exits
+      # non-zero both when nothing is pending AND when packages changed without
+      # a changeset, and those are opposite situations. The files are the
+      # ground truth that `changeset version` itself consumes.
+      #
+      # The tag check is what makes a re-run or a force-push safe: a version
+      # that has already been tagged has already been released.
+      # -----------------------------------------------------------------------
+      - name: Decide what this run should do
+        id: state
+        run: |
+          pending=$(find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' | wc -l)
+          version=$(node -e "console.log(require('./libs/components/package.json').version)")
+          tag="@aal/components@$version"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            mode=rehearse
+          elif [ "$pending" != "0" ]; then
+            mode=version
+          elif [ "$version" = "0.0.0" ]; then
+            mode=none   # the placeholder main carries between releases
+          elif git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            mode=none   # already released
+          else
+            mode=publish
+          fi
+
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Pending changesets: $pending · version: $version · mode: $mode"
+
+      - uses: actions/setup-node@v5
+        if: steps.state.outputs.mode != 'none'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
+
+      - run: npm ci
+        if: steps.state.outputs.mode != 'none'
+
+      # -----------------------------------------------------------------------
+      # Build and re-check. In `version` this proves the version PR would be
+      # releasable; in `publish` it produces what ships.
+      # -----------------------------------------------------------------------
+      - name: Build libraries
+        if: steps.state.outputs.mode == 'version' || steps.state.outputs.mode == 'publish'
+        run: npm run build
+
+      - name: Type check
+        if: steps.state.outputs.mode == 'version' || steps.state.outputs.mode == 'publish'
+        run: npm run typecheck
+
+      - name: Design tokens + contrast gate
+        if: steps.state.outputs.mode == 'version' || steps.state.outputs.mode == 'publish'
+        run: npm run tokens:validate
+
+      - name: Quality-gate self-tests
+        if: steps.state.outputs.mode == 'version' || steps.state.outputs.mode == 'publish'
+        run: npm run test:tools
+
+      # TR-01 / TR-05 — the accessibility assertions themselves. A release that
+      # skipped these would publish a conformance claim nothing had checked.
+      - name: Unit + component a11y tests
+        if: steps.state.outputs.mode == 'version' || steps.state.outputs.mode == 'publish'
+        run: npm run test:ci
+
+      # -----------------------------------------------------------------------
+      # version — open/update the Version Packages PR.
+      #
+      # changesets/action is given a `version` command and no `publish`
+      # command, so it cannot publish: it runs `changeset version` on a branch
+      # and keeps the PR in sync. Publishing is handled below, because an
+      # Angular library ships from dist/ and `changeset publish` would try to
+      # publish the source directory.
+      # -----------------------------------------------------------------------
+      - name: Create or update the Version Packages PR
+        if: steps.state.outputs.mode == 'version'
+        uses: changesets/action@v1
+        with:
+          version: npx changeset version
+          title: 'chore(release): version packages'
+          commit: 'chore(release): version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # -----------------------------------------------------------------------
+      # publish — audit, publish, tag, release.
+      # -----------------------------------------------------------------------
+
+      # US-08 asks for machine-readable axe output published *per release*. A
+      # link into a 90-day CI artefact from some earlier run is not that, so
+      # the scan is re-run here against the code being published. Chromium
+      # only: the cross-engine matrix is pr-validate's job, and this is the
+      # artefact, not the gate.
+      - name: Install Playwright Chromium
+        if: steps.state.outputs.mode == 'publish'
+        run: npx playwright install --with-deps chromium
+
+      - name: Axe audit of the release candidate
+        if: steps.state.outputs.mode == 'publish'
+        run: npx playwright test --project=a11y-chromium
+
+      - name: Build the audit dashboard
+        if: steps.state.outputs.mode == 'publish'
+        run: npm run report
+        continue-on-error: true # BR-02 reports; it does not gate the release
+
+      # tools/release/publish.mjs runs preflight.mjs first and publishes
+      # nothing if any rule fails: a stale dist/, a placeholder version, a
+      # divergent fixed group, an unresolvable @aal peer range, a non-public
+      # scoped package, a missing entry point, or a repository URL that
+      # provenance would reject. preflight.mjs records why each of those is a
+      # failure this repository has actually been one commit away from.
+      - name: Publish to npm with provenance
+        if: steps.state.outputs.mode == 'publish'
+        run: node tools/release/publish.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+      # `changeset tag` writes lightweight tags, one per package, so this is
+      # `--tags` and not `--follow-tags` (which pushes annotated tags only and
+      # would silently push nothing).
+      - name: Tag the release
+        if: steps.state.outputs.mode == 'publish'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npx changeset tag
+          git push origin --tags
+
+      - name: Collect audit artefacts
+        if: steps.state.outputs.mode == 'publish'
+        run: |
+          mkdir -p release-assets
+          for dir in reports/axe reports/contrast reports/dashboard; do
+            if [ -d "$dir" ]; then
+              tar -czf "release-assets/$(basename "$dir")-reports.tar.gz" "$dir"
+            else
+              echo "::warning::$dir was not produced; it will not be attached to the release."
+            fi
+          done
+          ls -la release-assets
+
+      - name: Create the GitHub Release
+        if: steps.state.outputs.mode == 'publish'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.state.outputs.tag }}
+          VERSION: ${{ steps.state.outputs.version }}
+        run: |
+          assets=$(find release-assets -type f -print0 | xargs -0 echo)
+
+          # Only this version's section of the changelog. `--notes-file` on the
+          # whole file would paste every release AAL has ever made into the
+          # notes for one of them.
+          awk '/^## /{ n++ } n == 1' libs/components/CHANGELOG.md > release-notes.md
+          [ -s release-notes.md ] || echo "See CHANGELOG.md." > release-notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; attaching artefacts only."
+            if [ -n "$assets" ]; then
+              gh release upload "$TAG" $assets --clobber
+            fi
+          else
+            gh release create "$TAG" $assets \
+              --title "AAL v$VERSION" \
+              --notes-file release-notes.md
+          fi
+
+      # -----------------------------------------------------------------------
+      # rehearse (workflow_dispatch) — exercise the publish path without
+      # touching the registry. npm packs and validates each tarball and
+      # contacts nothing.
+      #
+      # Dispatch it on the `changeset-release/main` branch, not on `main`:
+      # preflight correctly refuses to rehearse a release of the 0.0.0
+      # placeholder that main carries between releases.
+      # -----------------------------------------------------------------------
+      - name: Rehearse the publish (dry run)
+        if: steps.state.outputs.mode == 'rehearse'
+        run: |
+          npm run build
+          node tools/release/publish.mjs --dry-run
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Report the decision
+        if: steps.state.outputs.mode == 'none'
+        run: |
+          echo "Nothing to release: no pending changesets and ${{ steps.state.outputs.tag }} is already tagged or still at the placeholder." >> "$GITHUB_STEP_SUMMARY"

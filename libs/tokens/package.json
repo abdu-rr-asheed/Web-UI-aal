@@ -13,7 +13,23 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rasheed/aal.git",
+    "url": "git+https://github.com/abdu-rr-asheed/Web-UI-aal.git",
     "directory": "libs/tokens"
-  }
+  },
+  "homepage": "https://github.com/abdu-rr-asheed/Web-UI-aal#readme",
+  "bugs": {
+    "url": "https://github.com/abdu-rr-asheed/Web-UI-aal/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "angular",
+    "accessibility",
+    "a11y",
+    "wcag",
+    "wai-aria",
+    "apg",
+    "wcag22"
+  ]
 }
