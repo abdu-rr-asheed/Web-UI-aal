@@ -9,6 +9,9 @@ Accessibility-first Angular component library. WCAG 2.2 Level AA + WAI-ARIA APG 
 Angular 22.1.x · TypeScript 6.0.x · Node 24.15+ · npm 11 · Vitest 4 via `@angular/build:unit-test` · `@testing-library/angular` 19 · jest-axe 11 · Playwright 1.62 · Storybook 10.5 · angular-eslint 22.1 · axe-core 4.13 · Style Dictionary 5.5
 
 Workspace is **Angular CLI multi-project + npm** (ADR-0011). Not Nx. Not pnpm. Not Jest. Not Karma.
+`libs/*` are **npm workspaces**, so Changesets 2.x can see them. The `@aal/*` symlinks this
+creates in `node_modules/` are shadowed by the tsconfig `paths` that map to source — keep it
+that way.
 
 ## Layer architecture (PRD §7.2, §7.3)
 
@@ -79,7 +82,8 @@ Run the `a11y-reviewer` subagent before ticking the last box. Use `/dod <compone
 ## Commit convention
 
 Reference requirement IDs: `feat(dialog): trap focus and restore on close (AR-15, FR-07)`.
-Prefixes: `feat` `fix` `docs` `test` `chore` `refactor`. ARIA/keyboard changes need a Changeset marked **major**.
+Prefixes: `feat` `fix` `docs` `test` `chore` `refactor`. ARIA/keyboard changes need a Changeset marked **major**
+(ADR-0010 — the rule, with its costs; `docs/RELEASING.md` — the mechanics).
 
 ## Working style here
 
