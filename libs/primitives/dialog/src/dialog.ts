@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, Signal, computed, inject, signal } from '@angular/core';
 import {
   AriaIdService,
   DismissService,
@@ -73,6 +73,34 @@ export class AalDialogState {
   private restoreTo: HTMLElement | null = null;
   private onCloseCallback: ((reason: DialogCloseReason) => void) | null = null;
 
+  constructor() {
+    /**
+     * A dialog destroyed while still open must give back everything it took
+     * from the document (failure mode 6, found 2026-12-23).
+     *
+     * This is not a hypothetical. A router navigation, or an `@if` above the
+     * dialog flipping false, destroys the component without any close ever
+     * being called — and before this, that left the page with
+     * `overflow: hidden` on `<body>`, the background still `inert`, and focus
+     * wherever the trap had put it. The user is then on a new page they
+     * cannot scroll or interact with, and nothing on screen explains why.
+     *
+     * It surfaced as cross-spec contamination in CI: `ScrollLockService` is
+     * `providedIn: 'root'`, so every TestBed gets a fresh instance at depth 0
+     * while `document.body` is shared between spec files (the Angular
+     * unit-test builder defaults `--isolate` to false). Sixteen leaked locks
+     * had accumulated into `padding-inline-end: 16384px` before an unrelated
+     * tooltip test tripped over it.
+     *
+     * Teardown deliberately does NOT invoke `onCloseCallback`. That callback
+     * sets a `model` and emits an `output` on a component that is already
+     * being destroyed, which is what produced the flood of NG0953
+     * "Unexpected emit for destroyed OutputRef" warnings in the same run.
+     * Destruction is not a close: nobody is left to hear about it.
+     */
+    inject(DestroyRef).onDestroy(() => this.teardown());
+  }
+
   setHasDescription(has: boolean): void {
     this.hasDescriptionState.set(has);
   }
@@ -133,6 +161,28 @@ export class AalDialogState {
   }
 
   /**
+   * Release every document-level resource, without telling anyone.
+   *
+   * Shared by `finish` and by destruction. The difference between the two is
+   * only who gets told, so the releasing itself lives here once — a second
+   * copy is how one of the two paths ends up forgetting the scroll lock.
+   */
+  private teardown(): void {
+    if (!this.openState()) return;
+
+    // Set first: `dismissRef.dismiss()` calls back into `finish`, which
+    // returns early once this is false.
+    this.openState.set(false);
+
+    this.trap?.release();
+    this.trap = null;
+    this.scrollLock.unlock();
+    this.dismissRef?.dismiss();
+    this.dismissRef = null;
+    this.restoreTo = null;
+  }
+
+  /**
    * Tear down in the reverse order of setup.
    *
    * Releasing the trap restores focus and removes `inert`; unlocking scroll
@@ -141,11 +191,7 @@ export class AalDialogState {
   private finish(reason: DialogCloseReason): void {
     if (!this.openState()) return;
 
-    this.openState.set(false);
-    this.trap?.release();
-    this.trap = null;
-    this.scrollLock.unlock();
-    this.dismissRef = null;
+    this.teardown();
 
     const callback = this.onCloseCallback;
     this.onCloseCallback = null;

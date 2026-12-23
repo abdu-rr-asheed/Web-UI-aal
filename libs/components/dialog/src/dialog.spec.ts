@@ -124,7 +124,9 @@ describe('AalDialog', () => {
       const { open } = await setup();
       await open();
       // Close button comes first in the DOM, before Cancel and Delete.
-      expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe('Close dialog');
+      expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe(
+        'Close dialog',
+      );
     });
 
     it('focuses the container itself when nothing inside is tabbable', async () => {
@@ -252,12 +254,66 @@ describe('AalDialog', () => {
     });
   });
 
+  /*
+   * FAILURE MODE 6 — a dialog destroyed while open never gives anything back.
+   *
+   * Found 2026-12-23, and not by a dialog test. A route change, or an `@if`
+   * above the dialog flipping false, destroys the component without any close
+   * ever running. Before the fix that left `<body>` with `overflow: hidden`,
+   * the background still `inert`, and a stale layer on the shared
+   * DismissService stack with document listeners attached — so the user lands
+   * on a new page they cannot scroll or interact with, and nothing on screen
+   * explains why.
+   *
+   * In CI it surfaced as cross-spec contamination: sixteen leaked scroll locks
+   * compounded into `padding-inline-end: 16384px` and failed two unrelated
+   * tooltip and harness tests on Ubuntu. These tests assert the fix at its
+   * source, so the global afterEach in testing/vitest-setup.ts stays a
+   * backstop rather than the thing holding the suite together.
+   */
+  describe('FAILURE MODE 6 — destroyed while open', () => {
+    it('releases the scroll lock', async () => {
+      const { open, fixture } = await setup();
+      await open();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      fixture.destroy();
+
+      expect(document.body.style.overflow).not.toBe('hidden');
+    });
+
+    it('removes inert from the background', async () => {
+      const { open, fixture } = await setup();
+      await open();
+      expect(document.querySelectorAll('[inert]').length).toBeGreaterThan(0);
+
+      fixture.destroy();
+
+      expect(document.querySelectorAll('[inert]').length).toBe(0);
+    });
+
+    it('does not emit closed — destruction is not a close', async () => {
+      // The callback sets a model and emits an output on a component that is
+      // already being destroyed. That is what produced the flood of NG0953
+      // "Unexpected emit for destroyed OutputRef" warnings in the same CI run.
+      const { open, fixture } = await setup();
+      await open();
+      fixture.componentInstance.lastReason.set(null);
+
+      fixture.destroy();
+
+      expect(fixture.componentInstance.lastReason()).toBeNull();
+    });
+  });
+
   describe('scrim', () => {
     it('is hidden from assistive technology', async () => {
       // Modality is carried by inert and aria-modal, never by appearance.
       const { open, container } = await setup();
       await open();
-      expect(container.querySelector('.aal-dialog__scrim')?.getAttribute('aria-hidden')).toBe('true');
+      expect(container.querySelector('.aal-dialog__scrim')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
     });
   });
 

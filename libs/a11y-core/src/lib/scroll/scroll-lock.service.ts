@@ -66,9 +66,28 @@ export class ScrollLockService {
     this.saved = null;
   }
 
-  /** Test-only: drop all locks. */
+  /**
+   * Test-only: drop the lock AND undo what it did to the document.
+   *
+   * Resetting only the counters was not enough, and the gap between the two
+   * is what let the leak that motivated this run undetected. This service is
+   * `providedIn: 'root'`, so every TestBed gets a fresh instance starting at
+   * depth 0 — but `document.body` is shared between spec files, because the
+   * Angular unit-test builder defaults `--isolate` to false. A new instance
+   * therefore reads the previous test's leaked padding as its own "original"
+   * value and adds to it. Sixteen leaked locks compounded into
+   * `padding-inline-end: 16384px` before an unrelated tooltip test tripped
+   * over it (jsdom reports `documentElement.clientWidth` as 0, so the
+   * scrollbar-gap branch fires with the full 1024px viewport width every
+   * time).
+   */
   resetForTesting(): void {
     this.depth = 0;
     this.saved = null;
+
+    const body = this.doc.body;
+    if (!body) return;
+    body.style.removeProperty('overflow');
+    body.style.removeProperty('padding-inline-end');
   }
 }
