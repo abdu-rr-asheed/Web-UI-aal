@@ -46,6 +46,12 @@ Thumbs.db
 # AAL — generated audit output (reports are CI artefacts, not source)
 /reports/*
 !/reports/README.md
+# ...except the WCAG checklist, which is the one thing under reports/ that is
+# AUTHORED rather than generated. It records a human's verdict per success
+# criterion (PRD §11.2), it is the direct input to the VPAT generator (DR-04)
+# and to RQ2, and it is evidence for the dissertation. Losing it to a clean
+# checkout would lose the review itself.
+!/reports/wcag-checklist/
 
 # Research: never commit identifiable participant data (PRD §8.4, §13.6)
 /research/data/*
@@ -54,3 +60,6 @@ Thumbs.db
 # Stale emitted JS beside the TypeScript sources it came from.
 # Committed by accident during the Session A scaffold; nothing builds from it.
 apps/**/src/**/*.js
+
+# Dissertation writing workspace (not part of the library)
+/dissertation/
