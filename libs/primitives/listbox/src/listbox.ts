@@ -12,7 +12,7 @@ export interface AalListboxOption {
 /** What a keypress asked the listbox to do. */
 export type ListboxIntent =
   | { kind: 'none' }
-  | { kind: 'open' }
+  | { kind: 'open'; index?: number }
   | { kind: 'close'; commit: boolean; returnFocus: boolean }
   | { kind: 'move'; index: number }
   | { kind: 'select'; index: number }
@@ -124,7 +124,9 @@ export class AalListboxState {
     // Opening lands on the current selection, not the top of the list — a user
     // reopening a select expects to find where they already are.
     const firstSelected = this.optionsState().findIndex((o) => this.isSelected(o.value));
-    this.activeIndexState.set(firstSelected !== -1 ? firstSelected : (this.enabledIndices()[0] ?? -1));
+    this.activeIndexState.set(
+      firstSelected !== -1 ? firstSelected : (this.enabledIndices()[0] ?? -1),
+    );
   }
 
   close(): void {
@@ -166,7 +168,11 @@ export class AalListboxState {
 
   selectAll(): void {
     if (!this.multipleState()) return;
-    this.selectedState.set(this.optionsState().filter((o) => !o.disabled).map((o) => o.value));
+    this.selectedState.set(
+      this.optionsState()
+        .filter((o) => !o.disabled)
+        .map((o) => o.value),
+    );
   }
 
   /**
@@ -180,7 +186,23 @@ export class AalListboxState {
     return this.openState() ? this.keyWhenOpen(event) : this.keyWhenClosed(event);
   }
 
-  /** APG: Select-Only Combobox, collapsed. */
+  /**
+   * APG: Select-Only Combobox, collapsed.
+   *
+   * Every row here comes from the APG's select-only combobox EXAMPLE, which
+   * ADR-0012 makes normative where it contradicts the pattern page. The
+   * pattern page defines none of `Space`, `Home` or `End` for a non-editable
+   * combobox, and permits only "optionally moves FOCUS" for typing.
+   *
+   * `Home`, `End` and type-ahead used to return a `select` intent: they
+   * changed the control's value silently, with the popup shut and nothing on
+   * screen altered except the trigger's own text. A code comment called that
+   * "APG behaviour". It is not — neither page describes selecting while
+   * closed — and it was also an SC 3.2.2 question, because a keypress changed
+   * the value with no visible popup to review it in. All three now open the
+   * listbox and move visual focus, leaving the commit to `Enter`, `Space`,
+   * `Tab` or blur.
+   */
   private keyWhenClosed(event: KeyboardEvent): ListboxIntent {
     switch (event.key) {
       case 'Enter':
@@ -189,13 +211,13 @@ export class AalListboxState {
       case 'ArrowUp':
         return { kind: 'open' };
       case 'Home':
-        return { kind: 'select', index: this.enabledIndices()[0] ?? -1 };
+        return { kind: 'open', index: this.enabledIndices()[0] ?? -1 };
       case 'End':
-        return { kind: 'select', index: this.enabledIndices().at(-1) ?? -1 };
-      default:
-        // Typing while closed selects without opening — APG behaviour, and how
-        // a keyboard user sets a familiar value without ever seeing the list.
-        return this.typeaheadIntent(event, 'select');
+        return { kind: 'open', index: this.enabledIndices().at(-1) ?? -1 };
+      default: {
+        const match = this.typeaheadIntent(event, 'move');
+        return match.kind === 'move' ? { kind: 'open', index: match.index } : match;
+      }
     }
   }
 
@@ -219,8 +241,8 @@ export class AalListboxState {
 
     return (
       this.rangeIntent(event, step, current) ??
-      this.movementIntent(event, step, enabled, current) ??
       this.commitIntent(event, current) ??
+      this.movementIntent(event, step, enabled, current) ??
       this.typeaheadIntent(event, 'move')
     );
   }
@@ -267,8 +289,16 @@ export class AalListboxState {
     return delta === undefined ? null : { kind: 'move', index: step(delta) };
   }
 
-  /** Enter, Space, Escape, Tab — the keys that end the interaction. */
+  /** Enter, Space, Escape, Tab, Alt+Up — the keys that end the interaction. */
   private commitIntent(event: KeyboardEvent, current: number): ListboxIntent | null {
+    // Alt+Up commits and closes, per the APG example (the pattern marks it
+    // optional and agrees on the effect). Checked BEFORE movement, because a
+    // bare ArrowUp means something else entirely and `movementIntent` never
+    // looked at `altKey` — so Alt+Up silently behaved as plain Up.
+    if (event.altKey && event.key === 'ArrowUp') {
+      return { kind: 'close', commit: true, returnFocus: true };
+    }
+
     if (event.key === 'Enter' || event.key === ' ') {
       return { kind: this.multipleState() ? 'toggle' : 'select', index: current };
     }

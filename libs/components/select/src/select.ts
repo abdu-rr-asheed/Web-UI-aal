@@ -14,7 +14,11 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { AalLiveAnnouncer, AriaIdService, DismissService, injectAalConfig } from '@aal/a11y-core';
-import { AalListboxState, type AalListboxOption, type ListboxIntent } from '@aal/primitives/listbox';
+import {
+  AalListboxState,
+  type AalListboxOption,
+  type ListboxIntent,
+} from '@aal/primitives/listbox';
 
 export type { AalListboxOption as AalSelectOption };
 
@@ -179,7 +183,9 @@ export class AalSelect implements ControlValueAccessor {
   protected readonly showError = computed(() => !!this.error() && this.touched());
 
   protected readonly describedBy = computed(() => {
-    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(Boolean);
+    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(
+      Boolean,
+    );
     return ids.length > 0 ? ids.join(' ') : null;
   });
 
@@ -241,7 +247,10 @@ export class AalSelect implements ControlValueAccessor {
   private realise(intent: ListboxIntent): void {
     switch (intent.kind) {
       case 'open':
-        this.openList();
+        // An index means the key that opened the list also said where to land
+        // — Home, End or type-ahead. Those used to commit a value with the
+        // popup shut; see ADR-0012 and the primitive's keyWhenClosed.
+        this.openList(intent.index);
         break;
 
       case 'close':
@@ -320,10 +329,11 @@ export class AalSelect implements ControlValueAccessor {
     this.onChange(next);
   }
 
-  private openList(): void {
+  private openList(activeIndex?: number): void {
     this.state.setOptions(this.options());
     this.state.setMultiple(this.multiple());
     this.state.open();
+    if (activeIndex !== undefined && activeIndex >= 0) this.state.setActive(activeIndex);
 
     // Escape and outside-pointer dismissal go through the shared layer stack,
     // so a select inside a dialog closes only the select on the first Escape

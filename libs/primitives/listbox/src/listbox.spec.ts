@@ -54,15 +54,67 @@ describe('AalListboxState', () => {
     });
   });
 
-  describe('collapsed — printable characters select without opening', () => {
-    it('selects a match directly', () => {
-      // APG behaviour, and how a keyboard user sets a familiar value without
-      // ever seeing the list.
-      expect(state.handleKey(key('c'))).toEqual({ kind: 'select', index: 4 });
+  /*
+   * These three rows changed on 2026-12-23 under ADR-0012.
+   *
+   * They previously returned `select` intents: Home, End and type-ahead
+   * changed the control's value silently, with the popup shut and nothing on
+   * screen altered but the trigger's own text. The old test here asserted that
+   * and cited "APG behaviour" for it — a citation that does not hold. The APG
+   * pattern page permits only "optionally moves FOCUS" for a non-editable
+   * combobox, and its select-only example opens the listbox and moves visual
+   * focus. Neither describes selecting while closed.
+   *
+   * It was also an SC 3.2.2 question: a keypress changed the value with no
+   * visible popup in which to review it.
+   */
+  describe('collapsed — Home opens the listbox at the first option', () => {
+    it('opens rather than selecting silently', () => {
+      expect(state.handleKey(key('Home'))).toEqual({ kind: 'open', index: 0 });
+    });
+  });
+
+  describe('collapsed — End opens the listbox at the last option', () => {
+    it('opens rather than selecting silently', () => {
+      expect(state.handleKey(key('End'))).toEqual({ kind: 'open', index: 4 });
+    });
+  });
+
+  describe('collapsed — printable characters open the listbox at the match', () => {
+    it('opens at the match rather than committing it', () => {
+      expect(state.handleKey(key('c'))).toEqual({ kind: 'open', index: 4 });
     });
 
     it('ignores modified keypresses, which belong to the browser', () => {
       expect(state.handleKey(key('c', { ctrlKey: true }))).toEqual({ kind: 'none' });
+    });
+
+    it('stays closed when nothing matches', () => {
+      expect(state.handleKey(key('z'))).toEqual({ kind: 'none' });
+    });
+  });
+
+  /*
+   * APG example: Alt+Up sets the value, closes the listbox and returns visual
+   * focus to the trigger. It was unimplemented — `movementIntent` never looked
+   * at `altKey`, so Alt+Up silently behaved as a plain Up and moved the active
+   * option instead. ADR-0012.
+   */
+  describe('expanded — Alt+Up commits and closes', () => {
+    beforeEach(() => state.open());
+
+    it('closes, committing, and returns focus to the trigger', () => {
+      state.setActive(2);
+      expect(state.handleKey(key('ArrowUp', { altKey: true }))).toEqual({
+        kind: 'close',
+        commit: true,
+        returnFocus: true,
+      });
+    });
+
+    it('leaves a bare Up Arrow alone', () => {
+      state.setActive(2);
+      expect(state.handleKey(key('ArrowUp'))).toEqual({ kind: 'move', index: 1 });
     });
   });
 

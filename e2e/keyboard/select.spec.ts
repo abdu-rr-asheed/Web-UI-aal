@@ -109,6 +109,87 @@ test.describe('SC 2.4.11 — the popup must not obscure the focused trigger', ()
   });
 });
 
+/*
+ * ADR-0012 — three rows that used to diverge from the APG select-only example.
+ *
+ * Home, End and type-ahead previously committed a value with the popup shut:
+ * the only thing that changed on screen was the trigger's own text, and
+ * nothing was announced. Alt+Up was unimplemented and silently behaved as a
+ * plain Up. All four assertions below fail against the old behaviour.
+ */
+test.describe('collapsed — Home, End and typing OPEN the listbox (ADR-0012)', () => {
+  test('Home opens at the first option without committing it', async ({ page }) => {
+    const t = trigger(page);
+    const before = await t.textContent();
+    await t.focus();
+
+    await page.keyboard.press('Home');
+
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(t).toHaveAttribute('aria-expanded', 'true');
+    // The value is NOT committed by opening — SC 3.2.2.
+    await expect(t).toHaveText(before ?? '');
+  });
+
+  test('End opens at the last option without committing it', async ({ page }) => {
+    const t = trigger(page);
+    const before = await t.textContent();
+    await t.focus();
+
+    await page.keyboard.press('End');
+
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(t).toHaveText(before ?? '');
+  });
+
+  test('typing opens the listbox and moves the active option to the match', async ({ page }) => {
+    const t = trigger(page);
+    const before = await t.textContent();
+    await t.focus();
+
+    await page.keyboard.press('g');
+
+    await expect(page.getByRole('listbox')).toBeVisible();
+    // aria-activedescendant must name a real option, not just any id.
+    const active = await t.getAttribute('aria-activedescendant');
+    expect(active).toBeTruthy();
+    await expect(page.locator(`#${active}`)).toHaveRole('option');
+    await expect(t).toHaveText(before ?? '');
+  });
+});
+
+/*
+ * NOTE on what this can and cannot prove. The docs app ships exactly one
+ * <aal-select>, and it is `[multiple]="true"` — so every test in this file
+ * exercises the MULTI-select path. Single-select, which §9.4 documents as the
+ * primary use, has no end-to-end coverage at all. Recorded as an open row in
+ * docs/patterns/select.md rather than papered over here.
+ *
+ * For a multi-select, closing commits nothing extra: each option was already
+ * toggled as it was chosen. So what Alt+Up must do here is close and return
+ * focus — which is still a real assertion, because before ADR-0012 Alt+Up was
+ * not handled at all and moved the active option instead of closing.
+ */
+test.describe('expanded — Alt+Up closes and returns focus (ADR-0012)', () => {
+  test('closes the listbox rather than moving the active option', async ({ page }) => {
+    const t = trigger(page);
+    await t.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+
+    const activeBefore = await t.getAttribute('aria-activedescendant');
+
+    await page.keyboard.press('Alt+ArrowUp');
+
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(t).toBeFocused();
+    await expect(t).toHaveAttribute('aria-expanded', 'false');
+    // The old behaviour: Alt+Up fell through to a plain Up and moved this.
+    expect(await t.getAttribute('aria-activedescendant')).not.toBe(`${Number(activeBefore) - 1}`);
+  });
+});
+
 test.describe('expanded — Escape closes without committing', () => {
   test('closes and returns focus to the trigger', async ({ page }) => {
     const t = trigger(page);
