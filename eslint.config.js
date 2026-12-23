@@ -44,6 +44,13 @@ module.exports = tseslint.config(
       // programmatically (with `ignore: false`) by tools/lint-gate/lint-gate.spec.mjs,
       // which asserts the expected rules actually fire.
       'tools/lint-gate/fixtures/**',
+      // Dissertation writing workspace: prose, and evidence downloaded from CI
+      // runs (coverage HTML, Istanbul's bundled scripts). Gitignored, so CI
+      // never saw it — but ESLint flat config does NOT read .gitignore, so
+      // locally it reported 491 errors in other people's generated HTML and
+      // broke `npm run lint` for everyone with the folder present. Not source;
+      // nothing here is ours to fix.
+      'dissertation/**',
     ],
   },
 
