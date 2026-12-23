@@ -47,7 +47,9 @@ describe('AalCheckbox', () => {
 
     it('marks the drawn indicator aria-hidden, so the tree describes ONE checkbox', async () => {
       const { container } = await setup(`<aal-checkbox>Subscribe</aal-checkbox>`);
-      expect(container.querySelector('.aal-choice__indicator')?.getAttribute('aria-hidden')).toBe('true');
+      expect(container.querySelector('.aal-choice__indicator')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
       expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     });
   });
@@ -77,7 +79,9 @@ describe('AalCheckbox', () => {
       const user = userEvent.setup();
       await setup(`<aal-checkbox>Subscribe</aal-checkbox>`);
       await user.click(screen.getByText('Subscribe'));
-      expect((screen.getByRole('checkbox', { name: 'Subscribe' }) as HTMLInputElement).checked).toBe(true);
+      expect(
+        (screen.getByRole('checkbox', { name: 'Subscribe' }) as HTMLInputElement).checked,
+      ).toBe(true);
     });
   });
 
@@ -86,11 +90,15 @@ describe('AalCheckbox', () => {
       // Without this a partially-selected parent announces as plainly
       // unchecked — the opposite of the truth.
       await setup(`<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`);
-      expect(screen.getByRole('checkbox', { name: 'Select all' }).getAttribute('aria-checked')).toBe('mixed');
+      expect(
+        screen.getByRole('checkbox', { name: 'Select all' }).getAttribute('aria-checked'),
+      ).toBe('mixed');
     });
 
     it('sets the native indeterminate property too', async () => {
-      const { container } = await setup(`<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`);
+      const { container } = await setup(
+        `<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`,
+      );
       expect(container.querySelector<HTMLInputElement>('input')!.indeterminate).toBe(true);
     });
   });
@@ -110,7 +118,9 @@ describe('AalCheckbox', () => {
     it('honours setDisabledState', async () => {
       const control = new FormControl({ value: false, disabled: true });
       await setup(`<aal-checkbox [formControl]="control">Subscribe</aal-checkbox>`, { control });
-      expect((screen.getByRole('checkbox', { name: 'Subscribe' }) as HTMLInputElement).disabled).toBe(true);
+      expect(
+        (screen.getByRole('checkbox', { name: 'Subscribe' }) as HTMLInputElement).disabled,
+      ).toBe(true);
     });
   });
 });
@@ -167,7 +177,9 @@ describe('AalRadioGroup', () => {
       // Mismatched names silently produce several one-option groups that all
       // appear selectable at once.
       const { container } = await group();
-      const names = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.name);
+      const names = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map(
+        (r) => r.name,
+      );
       expect(new Set(names).size).toBe(1);
       expect(names[0]).toBeTruthy();
     });
@@ -243,15 +255,56 @@ describe('AalRadioGroup', () => {
       const described = container.querySelector('fieldset')?.getAttribute('aria-describedby');
       expect(described).toBeTruthy();
     });
+
+    /*
+     * PRD §9.3 requires `aria-invalid` on the fieldset alongside the
+     * group-level error. It was absent until 2026-12-24 — the error text
+     * rendered and aria-describedby pointed at it, so the group looked
+     * correct, but nothing exposed the group as INVALID. Recorded as D-R5 in
+     * docs/patterns/choice.md.
+     */
+    it('marks the GROUP invalid, not each radio, once touched', async () => {
+      const user = userEvent.setup();
+      const { container, fixture } = await group(`error="Choose a delivery method"`);
+      const fieldset = container.querySelector('fieldset');
+
+      expect(fieldset?.getAttribute('aria-invalid')).toBeNull();
+
+      (screen.getAllByRole('radio')[0] as HTMLElement).focus();
+      await user.tab();
+      fixture.detectChanges();
+
+      expect(fieldset?.getAttribute('aria-invalid')).toBe('true');
+
+      // Not on the options: a screen reader would otherwise say "invalid"
+      // once per radio while the user arrows through them.
+      for (const radio of screen.getAllByRole('radio')) {
+        expect(radio.getAttribute('aria-invalid')).toBeNull();
+      }
+    });
+
+    it('does not mark the group invalid when there is no error', async () => {
+      const user = userEvent.setup();
+      const { container, fixture } = await group('');
+
+      (screen.getAllByRole('radio')[0] as HTMLElement).focus();
+      await user.tab();
+      fixture.detectChanges();
+
+      expect(container.querySelector('fieldset')?.getAttribute('aria-invalid')).toBeNull();
+    });
   });
 
   describe('Reactive Forms (FR-05)', () => {
     it('reflects and updates a FormControl', async () => {
       const control = new FormControl('express');
-      await setup(`<aal-radio-group legend="Delivery" [options]="options" [formControl]="control" />`, {
-        options: OPTIONS,
-        control,
-      });
+      await setup(
+        `<aal-radio-group legend="Delivery" [options]="options" [formControl]="control" />`,
+        {
+          options: OPTIONS,
+          control,
+        },
+      );
 
       const radios = screen.getAllByRole('radio') as HTMLInputElement[];
       expect(radios[1].checked).toBe(true);
@@ -266,14 +319,26 @@ describe('axe — every documented state (TR-01)', () => {
   const states: [string, string, Record<string, unknown>][] = [
     ['checkbox default', `<aal-checkbox>Subscribe</aal-checkbox>`, {}],
     ['checkbox checked', `<aal-checkbox [checked]="true">Subscribe</aal-checkbox>`, {}],
-    ['checkbox indeterminate', `<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`, {}],
+    [
+      'checkbox indeterminate',
+      `<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`,
+      {},
+    ],
     ['checkbox disabled', `<aal-checkbox [disabled]="true">Subscribe</aal-checkbox>`, {}],
     ['checkbox required', `<aal-checkbox [required]="true">Accept terms</aal-checkbox>`, {}],
-    ['checkbox with hint', `<aal-checkbox hint="We send one email a month">Subscribe</aal-checkbox>`, {}],
+    [
+      'checkbox with hint',
+      `<aal-checkbox hint="We send one email a month">Subscribe</aal-checkbox>`,
+      {},
+    ],
     ['switch off', `<aal-switch>Notifications</aal-switch>`, {}],
     ['switch on', `<aal-switch [checked]="true">Notifications</aal-switch>`, {}],
     ['switch disabled', `<aal-switch [disabled]="true">Notifications</aal-switch>`, {}],
-    ['radio group', `<aal-radio-group legend="Delivery" [options]="options" />`, { options: OPTIONS }],
+    [
+      'radio group',
+      `<aal-radio-group legend="Delivery" [options]="options" />`,
+      { options: OPTIONS },
+    ],
     [
       'radio group hidden legend',
       `<aal-radio-group legend="Delivery" [options]="options" [hideLegend]="true" />`,

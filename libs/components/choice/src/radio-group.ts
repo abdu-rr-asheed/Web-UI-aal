@@ -58,11 +58,23 @@ export interface AalRadioOption {
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => AalRadioGroup), multi: true },
   ],
   template: `
+    <!--
+      aria-invalid sits on the GROUP, not on each radio. The group is one
+      control with several values (see the class docs), so the invalidity is a
+      property of the whole: marking every radio invalid would have a screen
+      reader announce "invalid" once per option while the user arrows through
+      them, which says nothing new four times over.
+
+      Gated on showError, so it waits for touched for the same reason the text
+      field's does — a fresh form should not announce "invalid" on a group the
+      user has not reached yet (AR-12).
+    -->
     <fieldset
       class="aal-radio-group"
       role="radiogroup"
       [attr.aria-describedby]="describedBy()"
       [attr.aria-required]="required() ? 'true' : null"
+      [attr.aria-invalid]="showError() ? 'true' : null"
       [disabled]="disabled()"
     >
       <!--
@@ -111,7 +123,9 @@ export interface AalRadioOption {
             {{ option.label }}
           </label>
           @if (option.hint) {
-            <p class="aal-choice__hint" [attr.id]="controlId + '-hint-' + option.value">{{ option.hint }}</p>
+            <p class="aal-choice__hint" [attr.id]="controlId + '-hint-' + option.value">
+              {{ option.hint }}
+            </p>
           }
         </div>
       }
@@ -164,7 +178,9 @@ export class AalRadioGroup implements ControlValueAccessor {
   protected readonly showError = computed(() => !!this.error() && this.touched());
 
   protected readonly describedBy = computed(() => {
-    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(Boolean);
+    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(
+      Boolean,
+    );
     return ids.length > 0 ? ids.join(' ') : null;
   });
 

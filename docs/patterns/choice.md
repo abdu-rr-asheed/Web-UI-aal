@@ -179,15 +179,15 @@ is to prefer native semantics. It needs an ADR.
 
 ## States and properties
 
-| State       | Attribute                                                          | Implemented by                   |
-| ----------- | ------------------------------------------------------------------ | -------------------------------- |
-| Checked     | `checked`, `aria-checked`                                          | Platform                         |
-| Group role  | `role="radiogroup"` on the fieldset                                | **AAL** — native maps to `group` |
-| Group name  | `<legend>`                                                         | Platform                         |
-| Required    | `aria-required` on the fieldset, plus visually-hidden "(required)" | AAL                              |
-| Description | `aria-describedby` → hint + error                                  | AAL                              |
-| Invalid     | `aria-invalid` on the fieldset                                     | **NOT IMPLEMENTED** — see D-R5   |
-| Disabled    | native `disabled` on the fieldset or per option                    | Platform                         |
+| State       | Attribute                                                          | Implemented by                           |
+| ----------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Checked     | `checked`, `aria-checked`                                          | Platform                                 |
+| Group role  | `role="radiogroup"` on the fieldset                                | **AAL** — native maps to `group`         |
+| Group name  | `<legend>`                                                         | Platform                                 |
+| Required    | `aria-required` on the fieldset, plus visually-hidden "(required)" | AAL                                      |
+| Description | `aria-describedby` → hint + error                                  | AAL                                      |
+| Invalid     | `aria-invalid` on the fieldset, gated on `touched`                 | **AAL** — added 2026-12-24 (D-R5, fixed) |
+| Disabled    | native `disabled` on the fieldset or per option                    | Platform                                 |
 
 ---
 
@@ -269,7 +269,7 @@ Three are **additions to §9.3's list**, all present in Appendix B:
 | -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **D-R2** | PRD §9.3 L1102                     | Claims unqualified arrow **wrap**. WebKit clamps (D-009). The PRD asserts conformance the platform does not deliver on one of three required engines.                                                                                                                                                        |
 | **D-R4** | PRD §9.3 L1103                     | Claims "roving `tabindex` inside". AAL sets no `tabindex` anywhere; the single tab stop is native.                                                                                                                                                                                                           |
-| **D-R5** | `radio-group.ts`                   | §9.3 requires "`aria-invalid` + group-level error on the fieldset". The error paragraph renders and `aria-describedby` points at it, but **`aria-invalid` is absent**. Implementation gap against the PRD.                                                                                                   |
+| **D-R5** | `radio-group.ts`                   | §9.3 requires "`aria-invalid` + group-level error on the fieldset". The error paragraph rendered and `aria-describedby` pointed at it, but **`aria-invalid` was absent** — so the group looked correct while nothing exposed it as invalid. **FIXED 2026-12-24**, as a semver-major change under ADR-0010.   |
 | **D-R6** | `e2e/keyboard/radio-group.spec.ts` | No test covers the `Tab` row's **unchecked** branch ("focus is set on the first radio button"), nor APG's note about `Shift+Tab` landing on the last. Only the checked branch is tested.                                                                                                                     |
 | **D-R7** | PRD §9.3 L1103                     | "RTL inverts `←`/`→` (FR-13)" is asserted as AAL behaviour. For native radios this is **browser** behaviour and is not uniform; APG says nothing about RTL in either pattern. Currently an unsourced claim.                                                                                                  |
 | **D-C3** | `checkbox.ts`                      | `indeterminate` is a read-only `input()`. The APG mixed-state `Space` cycle is not implemented — AAL can display mixed but never enter it from the keyboard.                                                                                                                                                 |
@@ -299,7 +299,7 @@ have engineered. It needs resolving and the resulting tree verifying per engine.
 | Component states, axe                                      | `libs/components/choice/src/choice.spec.ts` | PASS                                                                                                                                                  |
 | Contrast, all themes                                       | `tools/contrast-validator`                  | PASS — 120/120 across 3 themes                                                                                                                        |
 | **`Tab` into an unchecked group lands on the first radio** | —                                           | **NOT TESTED** — D-R6, a missing APG interaction-table row                                                                                            |
-| **`aria-invalid` on the fieldset**                         | —                                           | **FAIL** — D-R5, not implemented                                                                                                                      |
+| `aria-invalid` on the GROUP once touched, and on no radio  | `libs/components/choice/src/choice.spec.ts` | PASS — added with the fix                                                                                                                             |
 | **Mixed-state `Space` cycle**                              | —                                           | **NOT IMPLEMENTED** — D-C3                                                                                                                            |
 | **Single origin for `aria-checked="mixed"`**               | —                                           | **FAIL** — D-C4, two origins                                                                                                                          |
 | RTL arrow inversion                                        | —                                           | **NOT RUN** — D-R7, currently an unsourced claim                                                                                                      |

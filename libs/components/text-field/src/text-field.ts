@@ -14,7 +14,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { AalLiveAnnouncer, AriaIdService, injectAalConfig } from '@aal/a11y-core';
+import {
+  A11yAssertService,
+  AalLiveAnnouncer,
+  AriaIdService,
+  injectAalConfig,
+} from '@aal/a11y-core';
 
 export type AalTextFieldType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
 
@@ -203,9 +208,7 @@ export type AalAutocomplete =
           every keystroke would flood the live region and the user would hear a
           stutter of half-finished counts instead of their own typing.
         -->
-        <p class="aal-field__counter" aria-live="polite">
-          {{ remaining() }} characters remaining
-        </p>
+        <p class="aal-field__counter" aria-live="polite">{{ remaining() }} characters remaining</p>
       }
     </div>
   `,
@@ -213,9 +216,11 @@ export type AalAutocomplete =
 export class AalTextField implements ControlValueAccessor {
   private readonly ids = inject(AriaIdService);
   private readonly announcer = inject(AalLiveAnnouncer);
+  private readonly assert = inject(A11yAssertService);
   private readonly config = injectAalConfig();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly controlEl = viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('control');
+  private readonly controlEl =
+    viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('control');
 
   readonly controlId = this.ids.next('aal-text-field');
   readonly labelId = this.ids.next('aal-text-field-label');
@@ -272,7 +277,9 @@ export class AalTextField implements ControlValueAccessor {
   /** Errors surface only after the user has had a chance to satisfy the field. */
   protected readonly showError = computed(() => !!this.error() && this.touched());
 
-  protected readonly remaining = computed(() => Math.max(0, this.maxLength() - this.value().length));
+  protected readonly remaining = computed(() =>
+    Math.max(0, this.maxLength() - this.value().length),
+  );
 
   /**
    * Hint first, then error.
@@ -282,7 +289,9 @@ export class AalTextField implements ControlValueAccessor {
    * instruction should arrive while it can still prevent the mistake.
    */
   protected readonly describedBy = computed(() => {
-    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(Boolean);
+    const ids = [this.hint() ? this.hintId : '', this.showError() ? this.errorId : ''].filter(
+      Boolean,
+    );
     return ids.length > 0 ? ids.join(' ') : null;
   });
 
@@ -293,11 +302,23 @@ export class AalTextField implements ControlValueAccessor {
   constructor() {
     afterNextRender(() => {
       // Placeholder-as-label is the single most common form accessibility
-      // failure. The types cannot express "label is required unless…", so it
-      // is caught here where the rendered result is visible.
-      if (this.placeholder() && !this.label()) {
-        this.announcer.polite('');
-      }
+      // failure. `label` is input.required, so the type system already stops
+      // the control being omitted — what it cannot express is "and not empty",
+      // which is the loophole an author reaches for when they want the
+      // placeholder to do the labelling.
+      //
+      // This guard previously called `announcer.polite('')`, which announces
+      // nothing: it looked like a check and silently passed everything. Found
+      // while writing docs/patterns/text-field.md on 2026-12-24.
+      if (this.label().trim()) return;
+
+      this.assert.fail(
+        'AR-11 / SC 3.3.2',
+        this.placeholder()
+          ? `<aal-text-field> has an empty label and the placeholder "${this.placeholder()}". A placeholder is not a label — it disappears as soon as the user types, and several screen readers do not announce it at all, so the field becomes anonymous at the moment it is being filled in.`
+          : '<aal-text-field> has an empty label, so the control has no accessible name. A screen-reader user hears only "edit text".',
+        "Give the label input real text. If the field's purpose is genuinely unmistakable from context — a search box beside a magnifier icon — keep the label and add hideLabel to hide it visually while leaving it in the accessibility tree.",
+      );
     });
   }
 
@@ -380,7 +401,9 @@ export class AalTextField implements ControlValueAccessor {
 
   /** The rendered control, for a parent form that needs to manage focus. */
   get controlElement(): HTMLElement | null {
-    return this.controlEl()?.nativeElement ?? this.host.nativeElement.querySelector('input, textarea');
+    return (
+      this.controlEl()?.nativeElement ?? this.host.nativeElement.querySelector('input, textarea')
+    );
   }
 
   /** Resolved locale strings, for consumers building on top of this field. */

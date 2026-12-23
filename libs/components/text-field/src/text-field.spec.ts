@@ -1,3 +1,4 @@
+import { ErrorHandler } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -53,7 +54,9 @@ describe('AalTextField', () => {
 
     it('exposes aria-required', async () => {
       await setup(`<aal-text-field label="Full name" [required]="true" />`);
-      expect(screen.getByRole('textbox', { name: /Full name/ }).getAttribute('aria-required')).toBe('true');
+      expect(screen.getByRole('textbox', { name: /Full name/ }).getAttribute('aria-required')).toBe(
+        'true',
+      );
     });
   });
 
@@ -110,26 +113,111 @@ describe('AalTextField', () => {
 
     it('conveys the error by icon and text, not colour alone (AR-13)', async () => {
       const user = userEvent.setup();
-      const { container } = await setup(`<aal-text-field label="Email" error="Enter an email address" />`);
+      const { container } = await setup(
+        `<aal-text-field label="Email" error="Enter an email address" />`,
+      );
 
       await user.click(screen.getByRole('textbox', { name: /Email/ }));
       await user.tab();
 
       // The icon is decorative — the TEXT is what carries the meaning.
-      expect(container.querySelector('.aal-field__error-icon')?.getAttribute('aria-hidden')).toBe('true');
-      expect(container.querySelector('.aal-field__error')?.textContent).toContain('Enter an email address');
+      expect(container.querySelector('.aal-field__error-icon')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+      expect(container.querySelector('.aal-field__error')?.textContent).toContain(
+        'Enter an email address',
+      );
+    });
+  });
+
+  /*
+   * `label` is input.required, so the type system already stops the input
+   * being omitted. What it cannot express is "and not empty" — which is the
+   * loophole an author reaches for when they want the placeholder to do the
+   * labelling.
+   *
+   * The guard that was supposed to catch this called `announcer.polite('')`,
+   * which announces nothing: it looked like a check and silently passed
+   * everything. Found on 2026-12-24 while writing docs/patterns/text-field.md,
+   * and recorded there as divergence 3. These tests exist so it cannot go
+   * quietly inert a second time.
+   *
+   * Asserted against ErrorHandler rather than a rejected render, for the same
+   * reason as the button's name assertion: afterNextRender routes the throw
+   * through ErrorHandler, and a missing label should be impossible to ignore
+   * without white-screening the application.
+   */
+  describe('placeholder is not a label (AR-11 / SC 3.3.2)', () => {
+    const withAssertions = async (template: string) => {
+      const errors: unknown[] = [];
+      await render(template, {
+        imports: [AalTextField],
+        providers: [
+          provideAal({ assertions: 'throw' }),
+          { provide: ErrorHandler, useValue: { handleError: (e: unknown) => errors.push(e) } },
+        ],
+      });
+      return errors;
+    };
+
+    it('REPORTS an empty label paired with a placeholder', async () => {
+      const errors = await withAssertions(
+        `<aal-text-field label="" placeholder="e.g. jane@example.com" />`,
+      );
+
+      expect(errors).toHaveLength(1);
+      expect(String(errors[0])).toMatch(/\[AAL\]\[AR-11 \/ SC 3\.3\.2\]/);
+      expect(String(errors[0])).toMatch(/placeholder is not a label/i);
+      // The message names the offending placeholder, so the author can find
+      // which of eight fields it is without bisecting the form.
+      expect(String(errors[0])).toMatch(/jane@example\.com/);
+      expect(String(errors[0])).toMatch(/hideLabel/);
+    });
+
+    it('REPORTS an empty label even with no placeholder', async () => {
+      const errors = await withAssertions(`<aal-text-field label="" />`);
+
+      expect(errors).toHaveLength(1);
+      expect(String(errors[0])).toMatch(/no accessible name/);
+    });
+
+    it('treats a whitespace-only label as empty', async () => {
+      const errors = await withAssertions(`<aal-text-field label="   " />`);
+      expect(errors).toHaveLength(1);
+    });
+
+    // One render per test: TestBed cannot be reconfigured once instantiated,
+    // so two renders in a single `it` fail on the second.
+    it('stays silent for a real label', async () => {
+      expect(await withAssertions(`<aal-text-field label="Email address" />`)).toEqual([]);
+    });
+
+    it('stays silent for a real label WITH a placeholder — the legitimate pairing', async () => {
+      expect(
+        await withAssertions(`<aal-text-field label="Email address" placeholder="e.g. jane@" />`),
+      ).toEqual([]);
+    });
+
+    it('stays silent for a visually hidden label — that is the documented way out', async () => {
+      expect(await withAssertions(`<aal-text-field label="Search" [hideLabel]="true" />`)).toEqual(
+        [],
+      );
     });
   });
 
   describe('autofill (SC 1.3.5 / AR-23)', () => {
     it('emits the autocomplete token', async () => {
       await setup(`<aal-text-field label="Email" type="email" autocomplete="email" />`);
-      expect(screen.getByRole('textbox', { name: /Email/ }).getAttribute('autocomplete')).toBe('email');
+      expect(screen.getByRole('textbox', { name: /Email/ }).getAttribute('autocomplete')).toBe(
+        'email',
+      );
     });
 
     it('omits the attribute when unset rather than emitting an empty one', async () => {
       await setup(`<aal-text-field label="Nickname" />`);
-      expect(screen.getByRole('textbox', { name: /Nickname/ }).hasAttribute('autocomplete')).toBe(false);
+      expect(screen.getByRole('textbox', { name: /Nickname/ }).hasAttribute('autocomplete')).toBe(
+        false,
+      );
     });
   });
 
@@ -150,7 +238,9 @@ describe('AalTextField', () => {
         componentProperties: { control },
       });
 
-      expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).value).toBe('initial');
+      expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).value).toBe(
+        'initial',
+      );
 
       await userEvent.setup().type(screen.getByRole('textbox', { name: /Name/ }), '!');
       expect(control.value).toBe('initial!');
@@ -164,7 +254,9 @@ describe('AalTextField', () => {
         componentProperties: { control },
       });
 
-      expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).disabled).toBe(true);
+      expect((screen.getByRole('textbox', { name: /Name/ }) as HTMLInputElement).disabled).toBe(
+        true,
+      );
     });
 
     it('marks touched on blur so validators can surface', async () => {
@@ -189,7 +281,9 @@ describe('AalTextField', () => {
       const { container } = await setup(
         `<aal-text-field label="Bio" [maxLength]="100" [showCounter]="true" />`,
       );
-      expect(container.querySelector('.aal-field__counter')?.getAttribute('aria-live')).toBe('polite');
+      expect(container.querySelector('.aal-field__counter')?.getAttribute('aria-live')).toBe(
+        'polite',
+      );
     });
 
     it('reports the remaining count', async () => {
@@ -201,7 +295,9 @@ describe('AalTextField', () => {
       await user.type(screen.getByRole('textbox', { name: /Bio/ }), 'abc');
       fixture.detectChanges();
 
-      expect(container.querySelector('.aal-field__counter')?.textContent).toContain('7 characters remaining');
+      expect(container.querySelector('.aal-field__counter')?.textContent).toContain(
+        '7 characters remaining',
+      );
     });
   });
 
@@ -216,7 +312,10 @@ describe('AalTextField', () => {
       ['readonly', `<aal-text-field label="Email" [readonly]="true" />`],
       ['multiline', `<aal-text-field label="Comments" [multiline]="true" />`],
       ['email type', `<aal-text-field label="Email" type="email" autocomplete="email" />`],
-      ['password type', `<aal-text-field label="Password" type="password" autocomplete="current-password" />`],
+      [
+        'password type',
+        `<aal-text-field label="Password" type="password" autocomplete="current-password" />`,
+      ],
       ['with counter', `<aal-text-field label="Bio" [maxLength]="100" [showCounter]="true" />`],
     ];
 
@@ -227,7 +326,9 @@ describe('AalTextField', () => {
 
     it('is clean in the error state', async () => {
       const user = userEvent.setup();
-      const { container } = await setup(`<aal-text-field label="Email" error="Enter an email address" />`);
+      const { container } = await setup(
+        `<aal-text-field label="Email" error="Enter an email address" />`,
+      );
       await user.click(screen.getByRole('textbox', { name: /Email/ }));
       await user.tab();
       await expectNoA11yViolations(container, 'error, touched');
