@@ -1,4 +1,42 @@
+import { readdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/angular-vite';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Map every `@aal/*` specifier to SOURCE.
+ *
+ * Without this, Vite resolves `@aal/primitives/tabs` to the built FESM bundle
+ * in `dist/`, which imports a bare `@aal/a11y-core` that Rolldown then cannot
+ * resolve — so the build fails for any story whose component composes an L3
+ * primitive. That is most of the library, and it is why Button was for a long
+ * time the only component with a Storybook page: it is one of the few that
+ * imports no primitive.
+ *
+ * The aliases are generated from the directory layout rather than listed, so a
+ * new secondary entry point cannot be added and silently left unmapped.
+ */
+const entryPoints = (layer: string) =>
+  readdirSync(resolve(ROOT, 'libs', layer), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== 'src')
+    .map((e) => e.name);
+
+const aalAliases = () => {
+  const alias: Record<string, string> = {};
+
+  for (const layer of ['primitives', 'components']) {
+    for (const entry of entryPoints(layer)) {
+      alias[`@aal/${layer}/${entry}`] = resolve(ROOT, 'libs', layer, entry, 'src/public-api.ts');
+    }
+    alias[`@aal/${layer}`] = resolve(ROOT, 'libs', layer, 'src/public-api.ts');
+  }
+
+  alias['@aal/a11y-core'] = resolve(ROOT, 'libs/a11y-core/src/public-api.ts');
+  alias['@aal/tokens'] = resolve(ROOT, 'libs/tokens/src/public-api.ts');
+  return alias;
+};
 
 /**
  * Storybook configuration (PRD DR-01, DR-02).
@@ -50,6 +88,16 @@ const config: StorybookConfig = {
   },
 
   docs: { defaultName: 'Overview' },
+
+  viteFinal: (config) => ({
+    ...config,
+    resolve: {
+      ...config.resolve,
+      // Longest specifier first, so `@aal/components/table` is not swallowed
+      // by the `@aal/components` entry.
+      alias: { ...aalAliases(), ...(config.resolve?.alias as object) },
+    },
+  }),
 
   // NFR-08 — this repository does not phone home, and that includes its tooling.
   core: { disableTelemetry: true },
