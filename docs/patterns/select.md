@@ -2,7 +2,7 @@
 
 **Component:** `@aal/components/select` — `AalSelect`, `AalNativeSelect`
 **Status:** implemented, with unresolved divergences from the APG — see below
-**PRD reference:** §9.4 · **APG patterns:** [Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), [Select-Only Combobox example](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)
+**PRD reference:** §9.4 · **Decision record:** [ADR-0004](../decisions/ADR-0004-inline-dialog-rather-than-cdk-overlay-or-native-dialog.md) · **APG patterns:** [Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), [Select-Only Combobox example](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)
 **APG source read:** 2026-12-24
 **Last updated:** 2026-12-24
 
@@ -61,8 +61,9 @@ working reliably, and makes SC 2.4.11 harder to guarantee. Inline positioning
 below the trigger cannot cover it.
 
 **PRD §9.4 specifies a CDK overlay with a flexible position strategy.** The
-shipped component rejects it. The reasoning is sound and lives in a template
-comment; it is not an ADR, and §9.4 still says otherwise.
+shipped component rejects it, and `@angular/cdk/overlay` is imported nowhere in
+the library. Recorded in [ADR-0004](../decisions/ADR-0004-inline-dialog-rather-than-cdk-overlay-or-native-dialog.md)
+on 2026-12-23; §9.4 still needs amending to match.
 
 ### `aria-haspopup="listbox"` is redundant
 
