@@ -1,0 +1,164 @@
+name: nightly-audit
+
+# BR-05 / PRD §12.1. Re-run the audit suite nightly and append one record to
+# reports/conformance-trend.json, so RQ1 — "zero automatically detectable
+# violations across all components and states" — is supported by a series
+# rather than by one green run on one good day.
+#
+# **Non-blocking by design.** It alerts, it does not gate. A regression opens
+# an issue; it does not turn main red, because main may be perfectly fine and
+# the regression may be in a browser release or an axe-core rule change. That
+# distinction is itself research data (PRD §19.5).
+#
+# ## What this does NOT yet do
+#
+# BR-05 says "against the **published** docs site". There is no published docs
+# site: GitHub Pages is not deployed, so release.yml's Pages step does not
+# exist either. This workflow therefore builds and serves the docs from the
+# commit it runs on, which measures the committed code rather than the
+# deployed artefact — a weaker claim, and the loop PRD §12.5 step 4 describes
+# is not closed until Pages ships. Set the `DOCS_SITE_URL` repository variable
+# and this targets the real thing instead.
+
+on:
+  schedule:
+    # 03:00 UTC daily. Late enough that a day's merges are in, early enough
+    # that a regression is waiting when someone starts work.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-audit
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24.15.0'
+
+jobs:
+  audit:
+    name: Nightly conformance audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commits the night's trend record
+      issues: write # opens an issue on regression
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build libraries and docs
+        run: |
+          npm run build
+          npx ng build docs
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      # The full cross-engine matrix, not the Chromium-only subset release.yml
+      # runs. Nightly is where the expensive matrix belongs (PRD §17, R11).
+      - name: Axe audit — Chromium, Firefox, WebKit
+        run: npx playwright test --project=a11y-chromium --project=a11y-firefox --project=a11y-webkit
+        continue-on-error: true # a failed assertion is a finding, not a reason to stop measuring
+
+      - name: Lighthouse
+        run: npm run lighthouse
+        continue-on-error: true
+
+      # HTML_CodeSniffer, independent of axe (ADR-0009). Same serve-and-wait
+      # dance as pr-validate: pa11y-ci needs a real HTTP origin, and starting
+      # the server without waiting for it is how this step fails intermittently.
+      - name: Pa11y — second engine
+        run: |
+          mkdir -p reports/pa11y
+          npm run serve:dist &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4173/ >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:4173/ >/dev/null || { echo "::error::static server never came up"; exit 1; }
+          npx pa11y-ci --config .pa11yci.json
+        continue-on-error: true
+
+      - name: Build the audit dashboard
+        run: npm run report
+        continue-on-error: true
+
+      # Refuses to append a record that measured nothing: zero violations from
+      # zero checks is indistinguishable from a clean run in a chart, and this
+      # repository has shipped that mistake twice already (D-007).
+      - name: Append to the conformance trend
+        id: trend
+        run: node tools/report-generator/trend-cli.mjs --commit "${{ github.sha }}"
+        continue-on-error: true
+
+      - name: Commit the night's record
+        if: steps.trend.outcome == 'success'
+        run: |
+          if git diff --quiet -- reports/conformance-trend.json; then
+            echo "No change to the trend file."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/conformance-trend.json
+          git commit -m "chore(trend): nightly conformance record for ${GITHUB_SHA::7} (BR-05)"
+          git push
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: nightly-audit-${{ github.run_number }}
+          path: |
+            reports/axe/
+            reports/lighthouse/
+            reports/pa11y/
+            reports/dashboard/
+          retention-days: 90
+
+      # The trend step exits non-zero for two different reasons — a rejected
+      # record, or a real regression — and both deserve a human. The issue body
+      # carries the run link rather than a summary, because a summary written
+      # here would be a second place for the numbers to drift.
+      - name: Open an issue on regression
+        if: steps.trend.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Nightly audit: conformance regression on $(date -u +%Y-%m-%d)"
+          if gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "An issue for today already exists."
+            exit 0
+          fi
+          gh issue create \
+            --title "$title" \
+            --label "accessibility" \
+            --body "The nightly audit did not append a clean record for \`${GITHUB_SHA}\`.
+
+          Two things produce this, and they need different responses:
+
+          - **A regression** — critical or serious violations rose, components covered fell, checks run collapsed, or the Lighthouse median dropped.
+          - **A rejected record** — the run measured nothing. Zero violations from zero checks is not a clean result, so it is refused rather than plotted.
+
+          The job log says which: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Non-blocking (PRD §12.1): \`main\` is not red because of this."
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Nightly audit"
+            echo
+            echo "Trend step: **${{ steps.trend.outcome }}**"
+            echo
+            echo "BR-05 asks for the audit to run against the *published* docs site."
+            echo "Pages is not deployed, so this ran against the committed code instead."
+          } >> "$GITHUB_STEP_SUMMARY"

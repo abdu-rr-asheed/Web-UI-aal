@@ -52,6 +52,10 @@ Thumbs.db
 # and to RQ2, and it is evidence for the dissertation. Losing it to a clean
 # checkout would lose the review itself.
 !/reports/wcag-checklist/
+# ...and the conformance trend, which is append-only across nightly runs
+# (BR-05). A longitudinal series that a clean checkout erases is not
+# longitudinal; the nightly job commits each night's record back here.
+!/reports/conformance-trend.json
 
 # Research: never commit identifiable participant data (PRD §8.4, §13.6)
 /research/data/*
