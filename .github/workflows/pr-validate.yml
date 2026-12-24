@@ -89,7 +89,19 @@ jobs:
       - run: npm ci
 
       # TR-01 (axe per state) and TR-05 (coverage floors).
-      - name: Vitest + jest-axe
+      #
+      # The floors are real as of 2026-12-24. Until then this step passed
+      # --coverage and nothing read the result: angular.json declared no
+      # thresholds, so TR-05 — a MUST — was measured and discarded, and this
+      # comment claimed otherwise. The thresholds now live in angular.json
+      # (90% statements/branches for primitives, 85% for components) and the
+      # builder exits non-zero when they are missed.
+      #
+      # Coverage is scoped per package with coverageInclude. Without it the
+      # components run counted a11y-core and primitives files it merely
+      # imports — files covered by their own suites — so the number answered
+      # a question TR-05 does not ask.
+      - name: Vitest + jest-axe + coverage floors
         run: npm run test:ci -- --coverage
 
       - uses: actions/upload-artifact@v5

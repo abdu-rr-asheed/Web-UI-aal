@@ -91,7 +91,19 @@
             ],
             "include": [
               "**/*.spec.ts"
-            ]
+            ],
+            "coverageInclude": [
+              "libs/primitives/**/*.ts"
+            ],
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/*.stories.ts",
+              "**/public-api.ts"
+            ],
+            "coverageThresholds": {
+              "statements": 90,
+              "branches": 90
+            }
           }
         }
       }
@@ -123,7 +135,19 @@
             ],
             "include": [
               "**/*.spec.ts"
-            ]
+            ],
+            "coverageInclude": [
+              "libs/components/**/*.ts"
+            ],
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/*.stories.ts",
+              "**/public-api.ts"
+            ],
+            "coverageThresholds": {
+              "statements": 85,
+              "branches": 85
+            }
           }
         }
       }
