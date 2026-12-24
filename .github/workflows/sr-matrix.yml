@@ -1,0 +1,108 @@
+name: sr-matrix
+
+# PRD §12.1 / TR-09. Generates the manual screen-reader scripts for a release
+# and opens one tracking issue.
+#
+# **Manual trigger only, and that is the point.** TR-09 is the one MUST that
+# no amount of CI can satisfy: PRD Figure 6 puts levels 0–3 at roughly 57% of
+# real WCAG failures, and levels 4 and 5 — a person with a screen reader, and
+# then a person who uses one daily — are what the rest needs. This workflow
+# does the half a machine can do. It writes the steps, from the keyboard
+# tables the pattern docs already carry, so the script covers every APG row
+# rather than whatever the tester remembers to try.
+#
+# It cannot record an outcome and does not try to. Every row it writes says
+# `not-tested`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release the scripts are for (e.g. 1.0.0)'
+        type: string
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24.15.0'
+
+jobs:
+  scripts:
+    name: Generate screen-reader scripts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # commits regenerated scripts
+      issues: write # the tracking issue
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      # Refuses to overwrite a script with results already in it. These files
+      # hold the only evidence in this repository a human cannot reproduce by
+      # re-running something.
+      - name: Generate
+        run: node tools/sr-matrix/index.mjs generate "${{ inputs.release }}"
+
+      - name: Check what is recorded so far
+        id: check
+        run: node tools/sr-matrix/index.mjs check | tee /tmp/sr-status.txt
+        continue-on-error: true
+
+      - name: Commit any new scripts
+        run: |
+          if git diff --quiet -- docs/sr-scripts/; then
+            echo "No script changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/sr-scripts/
+          git commit -m "docs(sr): screen-reader scripts for ${{ inputs.release }} (TR-09)"
+          git push
+
+      - name: Open the tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Manual screen-reader verification — ${{ inputs.release }} (TR-09)"
+          if gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Tracking issue already open."
+            exit 0
+          fi
+
+          {
+            echo "\`docs/sr-scripts/\` holds one script per component, covering every APG"
+            echo "keyboard row from its pattern doc plus four universal checks, for each of"
+            echo "the three pairings TR-09 requires: **NVDA+Firefox**, **NVDA+Chrome**,"
+            echo "**VoiceOver+Safari**. JAWS+Chrome is included as opportunistic."
+            echo
+            echo "Record **what the screen reader actually said**. A bare \"pass\" cannot be"
+            echo "reviewed by a supervisor, or by you in three weeks. Leave a row"
+            echo "\`not-tested\` rather than guessing — an honest gap is a finding; a guess is"
+            echo "a false claim in a dissertation."
+            echo
+            echo "Current state:"
+            echo '```'
+            cat /tmp/sr-status.txt || echo "(status unavailable)"
+            echo '```'
+            echo
+            echo "When a component's three required pairings are done: tick its manual rows"
+            echo "in \`docs/patterns/<component>.md\` with the date, raise any"
+            echo "\`does-not-support\` as a defect rather than a waiver (PRD §12.4 forbids"
+            echo "waiving critical or serious failures), and feed the verdicts into"
+            echo "\`reports/wcag-checklist/<release>.json\` with \`method: \"expert\"\`."
+          } > /tmp/issue-body.md
+
+          gh issue create \
+            --title "$title" \
+            --label "accessibility" \
+            --body-file /tmp/issue-body.md
