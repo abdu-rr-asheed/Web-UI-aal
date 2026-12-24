@@ -31,7 +31,13 @@ const PEOPLE: Person[] = [
 const COLUMNS: AalTableColumn<Person>[] = [
   { id: 'surname', header: 'Surname', value: (r) => r.surname, sortable: true, rowHeader: true },
   { id: 'department', header: 'Department', value: (r) => r.department },
-  { id: 'headcount', header: 'Headcount', value: (r) => r.headcount, sortable: true, numeric: true },
+  {
+    id: 'headcount',
+    header: 'Headcount',
+    value: (r) => r.headcount,
+    sortable: true,
+    numeric: true,
+  },
 ];
 
 @Component({
@@ -145,7 +151,9 @@ describe('AalTable', () => {
 
     it('reports aria-sort="none" on a sortable column that is not sorted', async () => {
       await setup();
-      expect(screen.getByRole('columnheader', { name: /Surname/ }).getAttribute('aria-sort')).toBe('none');
+      expect(screen.getByRole('columnheader', { name: /Surname/ }).getAttribute('aria-sort')).toBe(
+        'none',
+      );
     });
 
     it('sets no aria-sort at all on an unsortable column', async () => {
@@ -197,10 +205,12 @@ describe('AalTable', () => {
       await user.click(screen.getByRole('button', { name: /Headcount/ }));
       await settle();
 
-      expect(screen.getByRole('columnheader', { name: /Surname/ }).getAttribute('aria-sort')).toBe('none');
-      expect(screen.getByRole('columnheader', { name: /Headcount/ }).getAttribute('aria-sort')).toBe(
-        'ascending',
+      expect(screen.getByRole('columnheader', { name: /Surname/ }).getAttribute('aria-sort')).toBe(
+        'none',
       );
+      expect(
+        screen.getByRole('columnheader', { name: /Headcount/ }).getAttribute('aria-sort'),
+      ).toBe('ascending');
     });
 
     it('does not mutate the array the consumer passed in', async () => {
@@ -220,7 +230,9 @@ describe('AalTable', () => {
       await user.click(screen.getByRole('button', { name: /Surname/ }));
       await settle();
 
-      expect(container.querySelector('.aal-table__sort-icon')?.getAttribute('aria-hidden')).toBe('true');
+      expect(container.querySelector('.aal-table__sort-icon')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
     });
   });
 
@@ -268,8 +280,14 @@ describe('AalTable', () => {
       await user.click(screen.getByRole('checkbox', { name: 'Select row: Zhang' }));
       await settle();
 
-      const all = screen.getByRole('checkbox', { name: 'Select all rows' });
-      expect(all.getAttribute('aria-checked')).toBe('mixed');
+      // Asserts the native property, not an aria-checked attribute: AAL stopped
+      // writing one on 2026-12-23 (D-C4) because on a native checkbox the
+      // platform owns that state and `aria-checked` is ignored outright. jsdom
+      // does not implement the property-to-mixed mapping, so the computed state
+      // is asserted in a real browser by e2e/keyboard/radio-group.spec.ts.
+      const all = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Select all rows' });
+      expect(all.indeterminate).toBe(true);
+      expect(all.hasAttribute('aria-checked')).toBe(false);
     });
 
     it('selects every row, then clears them', async () => {

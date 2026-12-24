@@ -54,15 +54,15 @@ single most common thing authors get wrong about the two.
 
 ## Element, role and states
 
-| Aspect          | Specification                                                       | Implemented by                   |
-| --------------- | ------------------------------------------------------------------- | -------------------------------- |
-| **Element**     | Native `<input type="checkbox">`, retained and restyled             | —                                |
-| **Role**        | Implicit `checkbox`                                                 | Platform                         |
-| **Name**        | `<label for>` wrapping projected content                            | AAL                              |
-| **Checked**     | `aria-checked` `true`/`false`                                       | Platform                         |
-| **Mixed**       | `aria-checked="mixed"`                                              | **see D-C4 below — two origins** |
-| **Description** | `aria-describedby` → hint                                           | AAL                              |
-| **Group**       | `<fieldset>` + `<legend>` maps natively to role `group` with a name | Platform                         |
+| Aspect          | Specification                                                       | Implemented by                        |
+| --------------- | ------------------------------------------------------------------- | ------------------------------------- |
+| **Element**     | Native `<input type="checkbox">`, retained and restyled             | —                                     |
+| **Role**        | Implicit `checkbox`                                                 | Platform                              |
+| **Name**        | `<label for>` wrapping projected content                            | AAL                                   |
+| **Checked**     | `aria-checked` `true`/`false`                                       | Platform                              |
+| **Mixed**       | native `indeterminate` property only — the platform maps it         | **Platform** (D-C4, fixed 2026-12-23) |
+| **Description** | `aria-describedby` → hint                                           | AAL                                   |
+| **Group**       | `<fieldset>` + `<legend>` maps natively to role `group` with a name | Platform                              |
 
 ## Tri-state — what APG asks for, and what ships
 
@@ -265,53 +265,63 @@ Three are **additions to §9.3's list**, all present in Appendix B:
 
 ### AAL against the PRD and the APG
 
-| ID       | Where                              | Disagreement                                                                                                                                                                                                                                                                                                 |
-| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **D-R2** | PRD §9.3 L1102                     | Claims unqualified arrow **wrap**. WebKit clamps (D-009). The PRD asserts conformance the platform does not deliver on one of three required engines.                                                                                                                                                        |
-| **D-R4** | PRD §9.3 L1103                     | Claims "roving `tabindex` inside". AAL sets no `tabindex` anywhere; the single tab stop is native.                                                                                                                                                                                                           |
-| **D-R5** | `radio-group.ts`                   | §9.3 requires "`aria-invalid` + group-level error on the fieldset". The error paragraph rendered and `aria-describedby` pointed at it, but **`aria-invalid` was absent** — so the group looked correct while nothing exposed it as invalid. **FIXED 2026-12-24**, as a semver-major change under ADR-0010.   |
-| **D-R6** | `e2e/keyboard/radio-group.spec.ts` | No test covers the `Tab` row's **unchecked** branch ("focus is set on the first radio button"), nor APG's note about `Shift+Tab` landing on the last. Only the checked branch is tested.                                                                                                                     |
-| **D-R7** | PRD §9.3 L1103                     | "RTL inverts `←`/`→` (FR-13)" is asserted as AAL behaviour. For native radios this is **browser** behaviour and is not uniform; APG says nothing about RTL in either pattern. Currently an unsourced claim.                                                                                                  |
-| **D-C3** | `checkbox.ts`                      | `indeterminate` is a read-only `input()`. The APG mixed-state `Space` cycle is not implemented — AAL can display mixed but never enter it from the keyboard.                                                                                                                                                 |
-| **D-C4** | `checkbox.ts` L55                  | `[attr.aria-checked]="indeterminate() ? 'mixed' : null"` is written **alongside** `[indeterminate]`. HTML-AAM already maps the `indeterminate` IDL property to the mixed state, so **one ARIA state has two origins** — a direct conflict with the single-origin rule that is this project's research claim. |
-| **D-C6** | `checkbox.ts` (`AalSwitch`)        | `role="switch"` + explicit `aria-checked` on a native checkbox. Neither fetched pattern covers this. Nothing in this document sanctions it.                                                                                                                                                                  |
+| ID       | Where                              | Disagreement                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D-R2** | PRD §9.3 L1102                     | Claims unqualified arrow **wrap**. WebKit clamps (D-009). The PRD asserts conformance the platform does not deliver on one of three required engines.                                                                                                                                                                                                                                                                                             |
+| **D-R4** | PRD §9.3 L1103                     | Claims "roving `tabindex` inside". AAL sets no `tabindex` anywhere; the single tab stop is native.                                                                                                                                                                                                                                                                                                                                                |
+| **D-R5** | `radio-group.ts`                   | §9.3 requires "`aria-invalid` + group-level error on the fieldset". The error paragraph rendered and `aria-describedby` pointed at it, but **`aria-invalid` was absent** — so the group looked correct while nothing exposed it as invalid. **FIXED 2026-12-24**, as a semver-major change under ADR-0010.                                                                                                                                        |
+| **D-R6** | `e2e/keyboard/radio-group.spec.ts` | No test covers the `Tab` row's **unchecked** branch ("focus is set on the first radio button"), nor APG's note about `Shift+Tab` landing on the last. Only the checked branch is tested.                                                                                                                                                                                                                                                          |
+| **D-R7** | PRD §9.3 L1103                     | "RTL inverts `←`/`→` (FR-13)" is asserted as AAL behaviour. For native radios this is **browser** behaviour and is not uniform; APG says nothing about RTL in either pattern. Currently an unsourced claim.                                                                                                                                                                                                                                       |
+| **D-C3** | `checkbox.ts`                      | `indeterminate` is a read-only `input()`. The APG mixed-state `Space` cycle is not implemented — AAL can display mixed but never enter it from the keyboard.                                                                                                                                                                                                                                                                                      |
+| **D-C4** | `checkbox.ts`                      | AAL wrote `aria-checked="mixed"` **alongside** `[indeterminate]`, giving one ARIA state two origins. **FIXED 2026-12-23** by removing the attribute. Measurement settled it more bluntly than expected: in Chromium's real tree over CDP, and in WebKit, `aria-checked="mixed"` with no `indeterminate` computes to **checked=false** — on a native checkbox the attribute is ignored outright, so it was never a competing origin. It was inert. |
+| **D-C6** | `checkbox.ts` (`AalSwitch`)        | `role="switch"` + explicit `aria-checked` on a native checkbox. Neither fetched pattern covers this. Nothing in this document sanctions it.                                                                                                                                                                                                                                                                                                       |
 
-**D-C4 is the most serious.** It is not a conformance failure — both origins
-agree — but it falsifies, in one line, the property the dissertation claims to
-have engineered. It needs resolving and the resulting tree verifying per engine.
+**D-C4 was the most serious, and it is fixed.** It was never a conformance
+failure — both origins agreed — but it falsified, in one line, the property the
+dissertation claims to have engineered.
+
+Removing it cost something worth recording. jsdom does not implement the
+`indeterminate` → mixed mapping, and Testing Library's `checked` option is
+boolean-only, so the mixed **state** can no longer be asserted in the unit
+suite — only the native property and the absence of an attribute. While AAL
+wrote the attribute, those unit tests read AAL's own output back and felt like
+they had verified the accessibility tree. They never had: the assertion would
+have passed identically in an environment where the mapping did not exist. The
+real check now runs in a browser (`e2e/keyboard/table.spec.ts`). A smaller
+claim, honestly made, in place of a larger one that was never true.
 
 ---
 
 ## Verification status
 
-| Check                                                      | Where                                       | Result                                                                                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group exposed as a named `radiogroup`                      | `e2e/keyboard/radio-group.spec.ts`          | PASS                                                                                                                                                  |
-| One radio per option, label as accessible name             | e2e                                         | PASS                                                                                                                                                  |
-| Whole group is a single tab stop                           | e2e                                         | PASS                                                                                                                                                  |
-| `↓` moves focus and selects in one step                    | e2e                                         | PASS                                                                                                                                                  |
-| `↑` moves backwards and selects                            | e2e                                         | PASS                                                                                                                                                  |
-| `→` / `←` behave as `↓` / `↑`                              | e2e                                         | PASS                                                                                                                                                  |
-| Arrow wrap                                                 | e2e, `browserName`-branched                 | PASS on Chromium + Firefox · **WebKit clamps (D-009)**                                                                                                |
-| `Tab` re-entry lands on the checked radio                  | e2e                                         | PASS                                                                                                                                                  |
-| `Space` toggles the checkbox                               | e2e                                         | PASS                                                                                                                                                  |
-| `Space` toggles the switch, `aria-checked` follows         | e2e                                         | PASS                                                                                                                                                  |
-| Component states, axe                                      | `libs/components/choice/src/choice.spec.ts` | PASS                                                                                                                                                  |
-| Contrast, all themes                                       | `tools/contrast-validator`                  | PASS — 120/120 across 3 themes                                                                                                                        |
-| **`Tab` into an unchecked group lands on the first radio** | —                                           | **NOT TESTED** — D-R6, a missing APG interaction-table row                                                                                            |
-| `aria-invalid` on the GROUP once touched, and on no radio  | `libs/components/choice/src/choice.spec.ts` | PASS — added with the fix                                                                                                                             |
-| **Mixed-state `Space` cycle**                              | —                                           | **NOT IMPLEMENTED** — D-C3                                                                                                                            |
-| **Single origin for `aria-checked="mixed"`**               | —                                           | **FAIL** — D-C4, two origins                                                                                                                          |
-| RTL arrow inversion                                        | —                                           | **NOT RUN** — D-R7, currently an unsourced claim                                                                                                      |
-| forced-colors                                              | —                                           | **NOT RUN** — `e2e/forced-colors/` covers navigation only, despite this being the component with the strongest forced-colors rationale in the library |
-| Reflow at 320 px                                           | —                                           | **NOT RUN**                                                                                                                                           |
-| SSR render + hydration                                     | —                                           | **NOT RUN**                                                                                                                                           |
-| Text-spacing override, 200% zoom                           | —                                           | **NOT RUN**                                                                                                                                           |
-| Switch, against the APG Switch pattern                     | —                                           | **NOT SPECIFIED** — D-C6                                                                                                                              |
-| Storybook page                                             | —                                           | **NOT WRITTEN**                                                                                                                                       |
-| Bundle budget                                              | —                                           | **NOT MEASURED**                                                                                                                                      |
-| NVDA + Firefox                                             | —                                           | **NOT RUN**                                                                                                                                           |
-| VoiceOver + Safari                                         | —                                           | **NOT RUN** — no macOS device available                                                                                                               |
+| Check                                                      | Where                                                                      | Result                                                                                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group exposed as a named `radiogroup`                      | `e2e/keyboard/radio-group.spec.ts`                                         | PASS                                                                                                                                                  |
+| One radio per option, label as accessible name             | e2e                                                                        | PASS                                                                                                                                                  |
+| Whole group is a single tab stop                           | e2e                                                                        | PASS                                                                                                                                                  |
+| `↓` moves focus and selects in one step                    | e2e                                                                        | PASS                                                                                                                                                  |
+| `↑` moves backwards and selects                            | e2e                                                                        | PASS                                                                                                                                                  |
+| `→` / `←` behave as `↓` / `↑`                              | e2e                                                                        | PASS                                                                                                                                                  |
+| Arrow wrap                                                 | e2e, `browserName`-branched                                                | PASS on Chromium + Firefox · **WebKit clamps (D-009)**                                                                                                |
+| `Tab` re-entry lands on the checked radio                  | e2e                                                                        | PASS                                                                                                                                                  |
+| `Space` toggles the checkbox                               | e2e                                                                        | PASS                                                                                                                                                  |
+| `Space` toggles the switch, `aria-checked` follows         | e2e                                                                        | PASS                                                                                                                                                  |
+| Component states, axe                                      | `libs/components/choice/src/choice.spec.ts`                                | PASS                                                                                                                                                  |
+| Contrast, all themes                                       | `tools/contrast-validator`                                                 | PASS — 120/120 across 3 themes                                                                                                                        |
+| **`Tab` into an unchecked group lands on the first radio** | —                                                                          | **NOT TESTED** — D-R6, a missing APG interaction-table row                                                                                            |
+| `aria-invalid` on the GROUP once touched, and on no radio  | `libs/components/choice/src/choice.spec.ts`                                | PASS — added with the fix                                                                                                                             |
+| **Mixed-state `Space` cycle**                              | —                                                                          | **NOT IMPLEMENTED** — D-C3                                                                                                                            |
+| Single origin for the mixed checked state                  | `libs/components/choice/src/choice.spec.ts` + `e2e/keyboard/table.spec.ts` | PASS — fixed 2026-12-23                                                                                                                               |
+| RTL arrow inversion                                        | —                                                                          | **NOT RUN** — D-R7, currently an unsourced claim                                                                                                      |
+| forced-colors                                              | —                                                                          | **NOT RUN** — `e2e/forced-colors/` covers navigation only, despite this being the component with the strongest forced-colors rationale in the library |
+| Reflow at 320 px                                           | —                                                                          | **NOT RUN**                                                                                                                                           |
+| SSR render + hydration                                     | —                                                                          | **NOT RUN**                                                                                                                                           |
+| Text-spacing override, 200% zoom                           | —                                                                          | **NOT RUN**                                                                                                                                           |
+| Switch, against the APG Switch pattern                     | —                                                                          | **NOT SPECIFIED** — D-C6                                                                                                                              |
+| Storybook page                                             | —                                                                          | **NOT WRITTEN**                                                                                                                                       |
+| Bundle budget                                              | —                                                                          | **NOT MEASURED**                                                                                                                                      |
+| NVDA + Firefox                                             | —                                                                          | **NOT RUN**                                                                                                                                           |
+| VoiceOver + Safari                                         | —                                                                          | **NOT RUN** — no macOS device available                                                                                                               |
 
 These components are **not** Definition-of-Done complete. Two rows are
 failures rather than unrun checks.
@@ -327,9 +337,14 @@ failures rather than unrun checks.
 2. **Accepting WebKit's non-wrapping arrows** rather than forcing wrap with a
    keydown handler. Whichever is chosen, §9.3 must stop claiming unqualified
    wrap.
-3. **Single origin for the mixed checked state** (D-C4) — `indeterminate` IDL
-   property or explicit `aria-checked`. A direct test of the project's central
-   claim.
+3. ~~**Single origin for the mixed checked state** (D-C4)~~ — **resolved
+   2026-12-23 by measurement rather than by decision.** `aria-checked` is
+   ignored on a native checkbox, so there was only ever one origin; the
+   attribute was inert. No ADR needed. The switch keeps its `aria-checked` as
+   an explicit, bounded exception, because overriding a native role is exactly
+   where a screen reader may stop following the HTML-AAM mapping — and a
+   browser accessibility tree is not an assistive technology. The NVDA and
+   VoiceOver passes settle that one (D-C6).
 4. **Whether `AalCheckbox` implements the APG mixed-state cycle** (D-C3),
    including restoration. The APG's own optional-vs-default ambiguity (D-C5)
    is part of the record.

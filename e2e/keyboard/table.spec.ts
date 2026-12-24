@@ -101,7 +101,10 @@ test.describe('Sorting is a button inside the header', () => {
     await sortButton(page, 'People').focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('columnheader', { name: /Team/ })).toHaveAttribute('aria-sort', 'none');
+    await expect(page.getByRole('columnheader', { name: /Team/ })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    );
     await expect(page.getByRole('columnheader', { name: /People/ })).toHaveAttribute(
       'aria-sort',
       'ascending',
@@ -118,10 +121,7 @@ test.describe('Row selection names the row, not its position', () => {
   });
 
   test('the name follows the row through a sort', async ({ page }) => {
-    await page
-      .getByRole('table', { name: /Teams/ })
-      .getByRole('button', { name: /Team/ })
-      .click();
+    await page.getByRole('table', { name: /Teams/ }).getByRole('button', { name: /Team/ }).click();
 
     await expect(page.getByRole('checkbox', { name: 'Select row: Platform' })).toBeAttached();
   });
@@ -132,7 +132,12 @@ test.describe('Row selection names the row, not its position', () => {
 
     await page.getByRole('checkbox', { name: 'Select row: Platform' }).check();
 
-    await expect(all).toHaveAttribute('aria-checked', 'mixed');
+    // Asserts the computed STATE, not an attribute. AAL stopped writing
+    // aria-checked on 2026-12-23 (D-C4) — on a native checkbox the platform
+    // owns that state and the attribute is ignored outright.
+    await expect(
+      page.getByRole('checkbox', { name: 'Select all rows', checked: 'mixed' }),
+    ).toHaveCount(1);
   });
 });
 
@@ -141,9 +146,7 @@ test.describe('static mode intercepts no keys (PRD §9.8)', () => {
     // Grid-style arrow navigation is only correct when cells are themselves
     // interactive. Binding it to a table of text takes away the native table
     // navigation the user already knows and gives nothing back.
-    const button = page
-      .getByRole('table', { name: /Teams/ })
-      .getByRole('button', { name: /Team/ });
+    const button = page.getByRole('table', { name: /Teams/ }).getByRole('button', { name: /Team/ });
     await button.focus();
 
     await page.keyboard.press('ArrowDown');

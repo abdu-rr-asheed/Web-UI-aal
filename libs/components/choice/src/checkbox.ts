@@ -30,9 +30,29 @@ import { AriaIdService } from '@aal/a11y-core';
  *   so a CSS-only "checkbox" made of borders and a pseudo-element simply
  *   vanishes in forced-colors mode, taking the checked state with it
  *
- * The indeterminate state uses `aria-checked="mixed"`, which is the only way to
- * express "some but not all" — a common tri-state parent checkbox otherwise
- * announces as plainly unchecked, telling the user the opposite of the truth.
+ * The indeterminate state is carried by the native `indeterminate` IDL
+ * property alone. HTML-AAM maps it to `checked="mixed"` in the accessibility
+ * tree, which is the only way to express "some but not all" — a tri-state
+ * parent checkbox otherwise announces as plainly unchecked, telling the user
+ * the opposite of the truth.
+ *
+ * **AAL writes no `aria-checked` here, deliberately** (D-C4, fixed
+ * 2026-12-23). It used to write `aria-checked="mixed"` alongside the property,
+ * which looked like belt and braces and was in fact two origins for one ARIA
+ * state — the single-origin property this library's research claim rests on.
+ *
+ * Measuring it settled the question more bluntly than expected. In Chromium's
+ * real accessibility tree, read over CDP:
+ *
+ *   native `indeterminate`, no `aria-checked`      -> checked=mixed
+ *   native `indeterminate` + `aria-checked=mixed`  -> checked=mixed
+ *   `aria-checked=mixed` with no `indeterminate`   -> checked=FALSE
+ *
+ * The last line is the finding. On a native checkbox `aria-checked` is
+ * ignored outright — ARIA in HTML prohibits it there precisely because the
+ * native state already maps — so the attribute was never a competing origin.
+ * It was inert, and its presence merely implied AAL was the author of a state
+ * the platform owns. WebKit agrees.
  */
 @Component({
   selector: 'aal-checkbox',
@@ -52,7 +72,6 @@ import { AriaIdService } from '@aal/a11y-core';
         [attr.name]="name() || null"
         [attr.value]="value() || null"
         [attr.aria-describedby]="hint() ? hintId : null"
-        [attr.aria-checked]="indeterminate() ? 'mixed' : null"
         [checked]="checked()"
         [indeterminate]="indeterminate()"
         [disabled]="disabled()"
@@ -101,8 +120,13 @@ export class AalCheckbox implements ControlValueAccessor {
   /**
    * Tri-state: "some but not all" for a parent controlling a group.
    *
-   * Renders `aria-checked="mixed"`. Without it a partially-selected parent
-   * announces as unchecked, which tells the user the opposite of the truth.
+   * Sets the native `indeterminate` property, which the platform maps to
+   * `checked="mixed"`. Without it a partially-selected parent announces as
+   * unchecked, which tells the user the opposite of the truth.
+   *
+   * Read-only: the APG's mixed-state `Space` cycle is not implemented, so the
+   * component can display mixed but never enter it from the keyboard. See
+   * docs/patterns/choice.md, D-C3.
    */
   readonly indeterminate = input(false, { transform: booleanAttribute });
 
@@ -151,7 +175,9 @@ export class AalCheckbox implements ControlValueAccessor {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './choice.css',
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => AalSwitch), multi: true }],
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => AalSwitch), multi: true },
+  ],
   template: `
     <div class="aal-choice aal-choice--switch" [class.aal-choice--disabled]="disabled()">
       <input
@@ -191,12 +217,22 @@ export class AalSwitch implements ControlValueAccessor {
   readonly disabled = model(false);
 
   /**
-   * ARIA requires aria-checked on role="switch".
+   * `aria-checked` IS written here, unlike on the checkbox above.
    *
-   * Set explicitly rather than relying on the native checkbox's implicit
-   * checked -> aria-checked mapping: once the role is overridden to "switch",
-   * that mapping is no longer guaranteed across assistive technologies, and a
-   * switch reporting no state is worse than no switch.
+   * Measured 2026-12-23: in both Chromium's real tree and WebKit's, a native
+   * checkbox carrying `role="switch"` reports `checked` from the native
+   * property alone, with or without this attribute. So in the BROWSER tree it
+   * is redundant.
+   *
+   * It is kept because that measurement does not answer the question that
+   * matters. Overriding a native element's role is exactly the case where a
+   * screen reader may stop following the HTML-AAM mapping, and a browser
+   * accessibility tree is not an assistive technology. A switch reporting no
+   * state is worse than no switch, and the cost of being wrong is asymmetric.
+   *
+   * This is therefore an explicit, bounded exception to the single-origin
+   * rule, and the NVDA and VoiceOver passes are what will settle it — the one
+   * question the automated suite cannot answer. Recorded as D-C6.
    */
   protected readonly ariaChecked = computed(() => (this.checked() ? 'true' : 'false'));
 

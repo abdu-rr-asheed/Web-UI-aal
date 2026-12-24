@@ -86,13 +86,50 @@ describe('AalCheckbox', () => {
   });
 
   describe('indeterminate (tri-state parent)', () => {
-    it('reports aria-checked="mixed", not unchecked', async () => {
-      // Without this a partially-selected parent announces as plainly
-      // unchecked — the opposite of the truth.
+    /*
+     * D-C4, fixed 2026-12-23. This used to assert the aria-checked ATTRIBUTE,
+     * which AAL wrote alongside the native `indeterminate` property — two
+     * origins for one ARIA state, and the single-origin property this
+     * library's central claim rests on.
+     *
+     * Measuring it settled it: on a native checkbox `aria-checked` is ignored
+     * outright. `aria-checked="mixed"` with no `indeterminate` computes to
+     * checked=FALSE in Chromium's real tree and in WebKit's. The attribute was
+     * never a competing origin; it was inert, and merely implied AAL authored
+     * a state the platform owns.
+     *
+     * So the assertion moved from the attribute to the STATE. The DOM is the
+     * implementation detail; what a screen reader is handed is the contract
+     * (TR-04).
+     */
+    /*
+     * The cost of the fix, stated plainly: the mixed STATE can no longer be
+     * asserted here. jsdom does not implement the HTML-AAM mapping from the
+     * `indeterminate` property to checked=mixed, and Testing Library's
+     * `checked` option is boolean-only — it cannot express mixed at all.
+     *
+     * While AAL wrote the attribute, this spec could read it back and feel
+     * like it had verified the accessibility tree. It never had: it was
+     * reading AAL's own output, in an environment that would have reported
+     * exactly the same thing if the mapping did not exist.
+     *
+     * The real assertion now lives in e2e/keyboard/radio-group.spec.ts, in a
+     * browser that computes the tree. That is a smaller claim, honestly made,
+     * instead of a larger one that was never true (TR-04).
+     */
+    it('sets the native property the platform maps to mixed', async () => {
+      const { container } = await setup(
+        `<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`,
+      );
+      const input = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      expect(input?.indeterminate).toBe(true);
+    });
+
+    it('writes NO aria-checked of its own — the platform owns that state', async () => {
       await setup(`<aal-checkbox [indeterminate]="true">Select all</aal-checkbox>`);
       expect(
-        screen.getByRole('checkbox', { name: 'Select all' }).getAttribute('aria-checked'),
-      ).toBe('mixed');
+        screen.getByRole('checkbox', { name: 'Select all' }).hasAttribute('aria-checked'),
+      ).toBe(false);
     });
 
     it('sets the native indeterminate property too', async () => {
