@@ -115,6 +115,21 @@ export default defineConfig({
       testMatch: /a11y\/.*reflow.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 } },
     },
+
+    // --- Right-to-left (FR-13) ---
+    //
+    // No `use` option sets direction, so the suite installs an init script
+    // that sets dir="rtl" BEFORE the app bootstraps. That ordering is not
+    // incidental: CDK's Directionality reads the document's dir once, when it
+    // is constructed. Setting it after Angular has started leaves every
+    // arrow-key handler still believing the page is LTR, so the suite would
+    // mirror visually and test nothing about behaviour — the same shape of
+    // false green as the forced-colors project running outside the mode.
+    {
+      name: 'rtl',
+      testMatch: /rtl\/.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 
   webServer: {

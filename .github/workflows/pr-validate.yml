@@ -162,6 +162,7 @@ jobs:
             keyboard-webkit,
             forced-colors,
             reflow-320,
+            rtl,
           ]
     steps:
       - uses: actions/checkout@v5

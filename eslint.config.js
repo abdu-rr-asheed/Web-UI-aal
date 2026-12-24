@@ -152,6 +152,46 @@ module.exports = tseslint.config(
     ),
   },
 
+  // -------------------------------------------------- SSR safety (PRD §11.3)
+  //
+  // The Definition of Done asks every component to render on the server and
+  // hydrate without an ID mismatch. The library is currently clean on this —
+  // every browser API goes through `inject(DOCUMENT)`, `ownerDocument` or
+  // `afterNextRender` — and nothing stopped the next commit from breaking it.
+  //
+  // A global `document` or `window` reference is not a style preference: on the
+  // server those identifiers do not exist, so the component throws at render
+  // and the consumer sees a blank page rather than a degraded one. The failure
+  // is also invisible to every test in this repository, because jsdom provides
+  // both.
+  {
+    files: ['libs/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'document',
+          message:
+            'Not available on the server. Use inject(DOCUMENT), element.ownerDocument, or defer to afterNextRender (PRD §11.3, SSR-safe).',
+        },
+        {
+          name: 'window',
+          message:
+            'Not available on the server. Use the DOCUMENT token\u2019s defaultView, or defer to afterNextRender (PRD §11.3, SSR-safe).',
+        },
+        {
+          name: 'localStorage',
+          message: 'Not available on the server. Defer to afterNextRender (PRD §11.3).',
+        },
+        {
+          name: 'sessionStorage',
+          message: 'Not available on the server. Defer to afterNextRender (PRD §11.3).',
+        },
+      ],
+    },
+  },
+
   // ------------------------------------------------------------ Test files
   {
     files: ['**/*.spec.ts'],
@@ -164,7 +204,7 @@ module.exports = tseslint.config(
         'error',
         {
           selector:
-            "CallExpression[callee.name=/^(getByTestId|queryByTestId|findByTestId|getAllByTestId|queryAllByTestId|findAllByTestId)$/]",
+            'CallExpression[callee.name=/^(getByTestId|queryByTestId|findByTestId|getAllByTestId|queryAllByTestId|findAllByTestId)$/]',
           message:
             'getByTestId is banned in AAL tests (PRD §11.4). Query by role and accessible name instead — if that is not possible, the component is not accessible and the test has found a real defect.',
         },
