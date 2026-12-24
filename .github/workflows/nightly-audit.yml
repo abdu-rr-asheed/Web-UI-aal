@@ -99,18 +99,39 @@ jobs:
         run: node tools/report-generator/trend-cli.mjs --commit "${{ github.sha }}"
         continue-on-error: true
 
+      # `git status --porcelain`, NOT `git diff --quiet`.
+      #
+      # The first run of this workflow measured correctly, appended a record,
+      # printed "No change to the trend file." and exited green. `git diff`
+      # does not see UNTRACKED files, and on the first night the trend file is
+      # untracked by definition — so the series would never have started.
+      # Every night forever: measure, append, discard, report success.
+      #
+      # Exactly the failure this repository keeps finding in its own gates
+      # (D-007, the empty Playwright projects, the unread coverage numbers),
+      # and this one was mine. The verification below exists because a commit
+      # step that cannot fail is worth nothing.
       - name: Commit the night's record
         if: steps.trend.outcome == 'success'
         run: |
-          if git diff --quiet -- reports/conformance-trend.json; then
-            echo "No change to the trend file."
+          if [ -z "$(git status --porcelain -- reports/conformance-trend.json)" ]; then
+            echo "::warning::Nothing to commit, although the append reported success."
             exit 0
           fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add reports/conformance-trend.json
           git commit -m "chore(trend): nightly conformance record for ${GITHUB_SHA::7} (BR-05)"
           git push
+
+          # Prove the record reached the repository, not merely the index.
+          git fetch origin main --quiet
+          if ! git cat-file -e "origin/main:reports/conformance-trend.json" 2>/dev/null; then
+            echo "::error::the trend record did not reach origin/main."
+            exit 1
+          fi
+          echo "Trend record is on origin/main."
 
       - uses: actions/upload-artifact@v5
         if: always()
