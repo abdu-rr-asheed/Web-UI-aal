@@ -193,6 +193,15 @@ in that mode.
 The dialog is width-constrained with a max, not a fixed width, and the action
 row is `flex-wrap`. At 320 px the buttons stack rather than overflow.
 
+> **This was broken until 2026-12-24,** and the claim above was false. Nothing
+> in the library sets a `box-sizing` reset, so the CSS default of `content-box`
+> applied: `inline-size: min(90vw, 32rem)` sized the _content_ box and 2rem of
+> padding plus the border were added on top. At a 320 px viewport a nominally
+> 288 px dialog rendered **338 px** wide, and because it is centred it
+> overflowed by 9 px on _both_ sides — content past the left edge cannot be
+> scrolled to at all. Fixed with `box-sizing: border-box`; found by the
+> forced-colors and reflow sweep, not by review.
+
 ## SC covered
 
 1.3.1 · 2.1.1 · **2.1.2** · 2.4.3 · 2.4.7 · **2.4.11** · 4.1.2 · 4.1.3
@@ -235,38 +244,38 @@ assumed to prevent and does not.
 
 ## Verification status
 
-| Check                                          | Where                                       | Result                                                                                                                   |
-| ---------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Named `alertdialog` in the computed tree       | `e2e/keyboard/dialog.spec.ts`               | PASS                                                                                                                     |
-| Focus moves inside on open                     | e2e                                         | PASS                                                                                                                     |
-| Focus not placed on the destructive action     | e2e                                         | PASS                                                                                                                     |
-| Background marked `inert` (failure mode 2)     | e2e                                         | PASS                                                                                                                     |
-| Background controls cannot be activated        | e2e                                         | PASS                                                                                                                     |
-| `Tab` trapped, cycles (SC 2.1.2)               | e2e                                         | PASS                                                                                                                     |
-| `Shift+Tab` trapped the same way               | e2e                                         | PASS                                                                                                                     |
-| `Escape` closes                                | e2e                                         | PASS                                                                                                                     |
-| Focus returns to the trigger, never `<body>`   | e2e                                         | PASS                                                                                                                     |
-| `inert` removed on close                       | e2e                                         | PASS                                                                                                                     |
-| Scroll lock released when destroyed while open | `libs/components/dialog/src/dialog.spec.ts` | PASS — added 2026-12-23; fails without the fix                                                                           |
-| `inert` removed when destroyed while open      | component spec                              | PASS — added 2026-12-23; fails without the fix                                                                           |
-| Destruction does not emit `closed`             | component spec                              | PASS — regression guard only; it does not fail without the fix, since nothing emits either way                           |
-| `aria-describedby` resolves to a real element  | e2e                                         | PASS                                                                                                                     |
-| Scroll locked and restored                     | e2e                                         | PASS                                                                                                                     |
-| Five failure modes, unit-level                 | `libs/primitives/dialog/src/dialog.spec.ts` | PASS                                                                                                                     |
-| Component states, axe                          | `libs/components/dialog/src/dialog.spec.ts` | PASS                                                                                                                     |
-| Contrast, all themes                           | `tools/contrast-validator`                  | PASS — 120/120 across 3 themes                                                                                           |
-| Cross-engine a11y tree                         | e2e, Chromium + Firefox + WebKit in CI      | PASS                                                                                                                     |
-| forced-colors                                  | —                                           | **NOT RUN** — `e2e/forced-colors/` covers navigation only, despite the dialog having a forced-colors rule written for it |
-| Reflow at 320 px                               | —                                           | **NOT RUN**                                                                                                              |
-| RTL                                            | —                                           | **NOT RUN**                                                                                                              |
-| SSR render + hydration                         | —                                           | **NOT RUN**                                                                                                              |
-| Text-spacing override, 200% zoom               | —                                           | **NOT RUN**                                                                                                              |
-| Nested-dialog `Escape` (AAL extension)         | primitive spec only                         | **PARTIAL** — unit-tested, no e2e                                                                                        |
-| `alertdialog` announcement semantics           | —                                           | **NOT VERIFIABLE** by automation — needs the manual passes                                                               |
-| Storybook page                                 | —                                           | **NOT WRITTEN**                                                                                                          |
-| Bundle budget                                  | —                                           | **NOT MEASURED**                                                                                                         |
-| NVDA + Firefox                                 | —                                           | **NOT RUN**                                                                                                              |
-| VoiceOver + Safari                             | —                                           | **NOT RUN** — no macOS device available                                                                                  |
+| Check                                          | Where                                       | Result                                                                                         |
+| ---------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Named `alertdialog` in the computed tree       | `e2e/keyboard/dialog.spec.ts`               | PASS                                                                                           |
+| Focus moves inside on open                     | e2e                                         | PASS                                                                                           |
+| Focus not placed on the destructive action     | e2e                                         | PASS                                                                                           |
+| Background marked `inert` (failure mode 2)     | e2e                                         | PASS                                                                                           |
+| Background controls cannot be activated        | e2e                                         | PASS                                                                                           |
+| `Tab` trapped, cycles (SC 2.1.2)               | e2e                                         | PASS                                                                                           |
+| `Shift+Tab` trapped the same way               | e2e                                         | PASS                                                                                           |
+| `Escape` closes                                | e2e                                         | PASS                                                                                           |
+| Focus returns to the trigger, never `<body>`   | e2e                                         | PASS                                                                                           |
+| `inert` removed on close                       | e2e                                         | PASS                                                                                           |
+| Scroll lock released when destroyed while open | `libs/components/dialog/src/dialog.spec.ts` | PASS — added 2026-12-23; fails without the fix                                                 |
+| `inert` removed when destroyed while open      | component spec                              | PASS — added 2026-12-23; fails without the fix                                                 |
+| Destruction does not emit `closed`             | component spec                              | PASS — regression guard only; it does not fail without the fix, since nothing emits either way |
+| `aria-describedby` resolves to a real element  | e2e                                         | PASS                                                                                           |
+| Scroll locked and restored                     | e2e                                         | PASS                                                                                           |
+| Five failure modes, unit-level                 | `libs/primitives/dialog/src/dialog.spec.ts` | PASS                                                                                           |
+| Component states, axe                          | `libs/components/dialog/src/dialog.spec.ts` | PASS                                                                                           |
+| Contrast, all themes                           | `tools/contrast-validator`                  | PASS — 120/120 across 3 themes                                                                 |
+| Cross-engine a11y tree                         | e2e, Chromium + Firefox + WebKit in CI      | PASS                                                                                           |
+| forced-colors                                  | `e2e/forced-colors/`                        | PASS (Chromium) — Playwright emulates forced colours nowhere else                              |
+| Reflow at 320 px                               | `e2e/a11y/`                                 | PASS (Chromium)                                                                                |
+| RTL                                            | —                                           | **NOT RUN**                                                                                    |
+| SSR render + hydration                         | —                                           | **NOT RUN**                                                                                    |
+| Text-spacing override, 200% zoom               | —                                           | **NOT RUN**                                                                                    |
+| Nested-dialog `Escape` (AAL extension)         | primitive spec only                         | **PARTIAL** — unit-tested, no e2e                                                              |
+| `alertdialog` announcement semantics           | —                                           | **NOT VERIFIABLE** by automation — needs the manual passes                                     |
+| Storybook page                                 | —                                           | **NOT WRITTEN**                                                                                |
+| Bundle budget                                  | —                                           | **NOT MEASURED**                                                                               |
+| NVDA + Firefox                                 | —                                           | **NOT RUN**                                                                                    |
+| VoiceOver + Safari                             | —                                           | **NOT RUN** — no macOS device available                                                        |
 
 This component has the strongest automated evidence in the library and is still
 **not** Definition-of-Done complete.

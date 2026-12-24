@@ -22,7 +22,16 @@
 
   /* SC 1.4.10 Reflow — must stay usable at 320 CSS px. min() rather than a
      fixed width so the dialog shrinks with the viewport instead of forcing
-     horizontal scrolling. */
+     horizontal scrolling.
+
+     box-sizing is NOT decorative here. Nothing in this library sets a global
+     reset, so the CSS default of content-box applies: without this line
+     `inline-size: min(90vw, 32rem)` sizes the CONTENT box and the 2rem of
+     padding plus the border are added on top. At a 320px viewport that made a
+     288px dialog render 338px wide, centred — so it overflowed by 9px on BOTH
+     sides, and content past the left edge cannot be scrolled to at all.
+     Measured 2026-12-24 by e2e/a11y/forms-reflow.spec.ts. */
+  box-sizing: border-box;
   inline-size: min(90vw, 32rem);
   max-block-size: min(90vh, 44rem);
   overflow-y: auto;

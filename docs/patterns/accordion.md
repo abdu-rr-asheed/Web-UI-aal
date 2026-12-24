@@ -8,12 +8,12 @@
 
 ## Element and role
 
-| Aspect | Specification |
-|---|---|
-| **Section header** | `<h2>`–`<h6>` (author's choice) wrapping a `<button>`. Never a styled `<div>`, and never a heading with a click handler. |
-| **Trigger** | Native `<button>` with `aria-expanded` and `aria-controls`. |
-| **Panel** | `<div role="region">` named by `aria-labelledby` pointing at its trigger. |
-| **State** | `AalDisclosureSet` (L3) — the same primitive that drives `AalNav`'s submenus. "Several disclosures with a shared open policy" is one pattern wearing two costumes. |
+| Aspect             | Specification                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Section header** | `<h2>`–`<h6>` (author's choice) wrapping a `<button>`. Never a styled `<div>`, and never a heading with a click handler.                                           |
+| **Trigger**        | Native `<button>` with `aria-expanded` and `aria-controls`.                                                                                                        |
+| **Panel**          | `<div role="region">` named by `aria-labelledby` pointing at its trigger.                                                                                          |
+| **State**          | `AalDisclosureSet` (L3) — the same primitive that drives `AalNav`'s submenus. "Several disclosures with a shared open policy" is one pattern wearing two costumes. |
 
 ## The heading is the point
 
@@ -41,13 +41,13 @@ That keeps the level a semantic choice rather than a typographic one.
 
 ## Keyboard interaction
 
-| Key | Result | Implemented by |
-|---|---|---|
-| `Tab` | Moves to the next header, or into an expanded panel | The platform |
-| `Enter` / `Space` | Toggles the focused section | The native `<button>` |
-| `↓` | Next header, wrapping | `AalAccordion` |
-| `↑` | Previous header, wrapping | `AalAccordion` |
-| `Home` / `End` | First / last header | `AalAccordion` |
+| Key               | Result                                              | Implemented by        |
+| ----------------- | --------------------------------------------------- | --------------------- |
+| `Tab`             | Moves to the next header, or into an expanded panel | The platform          |
+| `Enter` / `Space` | Toggles the focused section                         | The native `<button>` |
+| `↓`               | Next header, wrapping                               | `AalAccordion`        |
+| `↑`               | Previous header, wrapping                           | `AalAccordion`        |
+| `Home` / `End`    | First / last header                                 | `AalAccordion`        |
 
 Arrow and `Home`/`End` support is **optional** in the APG and is implemented
 because PRD §9.9 lists it: without it, reaching the fourth header from the
@@ -61,12 +61,12 @@ trigger.
 
 ## Focus behaviour
 
-| Moment | Behaviour |
-|---|---|
-| Tab order | **Every header is its own tab stop.** Standard document order, not a roving tabindex. |
-| Expanding | Focus stays on the trigger. The user asked to reveal content, not to jump into it. |
-| Collapsing | Focus stays on the trigger, which is still there. |
-| Focus ring | Inset, not outset — see below. |
+| Moment     | Behaviour                                                                             |
+| ---------- | ------------------------------------------------------------------------------------- |
+| Tab order  | **Every header is its own tab stop.** Standard document order, not a roving tabindex. |
+| Expanding  | Focus stays on the trigger. The user asked to reveal content, not to jump into it.    |
+| Collapsing | Focus stays on the trigger, which is still there.                                     |
+| Focus ring | Inset, not outset — see below.                                                        |
 
 **Why standard tab order.** The opposite choice from `AalTabs`, deliberately.
 Tab panels are alternative views of one widget; accordion sections are
@@ -112,28 +112,28 @@ deliberately rather than leaving to chance.
 
 ## Verification
 
-| Check | Where | Status |
-|---|---|---|
-| Headings at the author's level, clamped | `libs/components/accordion/src/accordion.spec.ts` | PASS |
-| Every APG keyboard row | component spec | PASS |
-| Arrows not intercepted inside a panel | component spec + E2E | PASS |
-| Panel content survives collapse | component spec + E2E | PASS |
-| Multiple vs single open policy | component spec | PASS |
-| Marker excluded from the accessible name | component spec | PASS |
-| axe — 5 documented states | component spec | PASS |
-| Computed accessibility tree, headings | `e2e/keyboard/accordion.spec.ts` | PASS (Chromium) |
-| Tab order into an expanded panel | E2E | PASS (Chromium) |
-| Target size ≥ 24px | `e2e/a11y/reflow.spec.ts` | PASS — **after a fix**; see D-011 |
-| Contrast, all themes | `tools/contrast-validator` | PASS |
-| forced-colors | — | **NOT YET RUN** — no accordion assertions written |
-| Firefox / WebKit | — | **NOT YET RUN** — browsers not installed on this machine |
-| RTL | — | **NOT YET RUN** |
-| SSR render + hydration | — | **NOT YET RUN** |
-| Text-spacing override, 200% zoom | — | **NOT YET RUN** |
-| Storybook page | — | **NOT WRITTEN** |
-| Bundle budget | — | **NOT MEASURED** |
-| NVDA + Firefox | — | **NOT YET RUN** |
-| VoiceOver + Safari | — | **NOT YET RUN** — no macOS device available |
+| Check                                    | Where                                             | Status                                                   |
+| ---------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| Headings at the author's level, clamped  | `libs/components/accordion/src/accordion.spec.ts` | PASS                                                     |
+| Every APG keyboard row                   | component spec                                    | PASS                                                     |
+| Arrows not intercepted inside a panel    | component spec + E2E                              | PASS                                                     |
+| Panel content survives collapse          | component spec + E2E                              | PASS                                                     |
+| Multiple vs single open policy           | component spec                                    | PASS                                                     |
+| Marker excluded from the accessible name | component spec                                    | PASS                                                     |
+| axe — 5 documented states                | component spec                                    | PASS                                                     |
+| Computed accessibility tree, headings    | `e2e/keyboard/accordion.spec.ts`                  | PASS (Chromium)                                          |
+| Tab order into an expanded panel         | E2E                                               | PASS (Chromium)                                          |
+| Target size ≥ 24px                       | `e2e/a11y/reflow.spec.ts`                         | PASS — **after a fix**; see D-011                        |
+| Contrast, all themes                     | `tools/contrast-validator`                        | PASS                                                     |
+| forced-colors                            | —                                                 | **NOT YET RUN** — no accordion assertions written        |
+| Firefox / WebKit                         | —                                                 | **NOT YET RUN** — browsers not installed on this machine |
+| RTL                                      | —                                                 | **NOT YET RUN**                                          |
+| SSR render + hydration                   | —                                                 | **NOT YET RUN**                                          |
+| Text-spacing override, 200% zoom         | —                                                 | **NOT YET RUN**                                          |
+| Storybook page                           | —                                                 | **NOT WRITTEN**                                          |
+| Bundle budget                            | —                                                 | **NOT MEASURED**                                         |
+| NVDA + Firefox                           | —                                                 | **NOT YET RUN**                                          |
+| VoiceOver + Safari                       | —                                                 | **NOT YET RUN** — no macOS device available              |
 
 Open rows are listed rather than omitted because PRD §18.2 requires reporting
 what is actually true. This component is **not** Definition-of-Done complete.
