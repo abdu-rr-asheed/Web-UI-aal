@@ -116,26 +116,26 @@ render, not assumed.
 
 ## Verification
 
-| Check                                              | Where                                     | Status                                                                                |
-| -------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| Roles, scope and names by `getByRole`              | `libs/components/table/src/table.spec.ts` | PASS                                                                                  |
-| Sort state machine, blanks-last comparator         | `libs/primitives/table/src/table.spec.ts` | PASS                                                                                  |
-| Select-all tri-state                               | primitive + component                     | PASS                                                                                  |
-| Repeated heading excluded from the accessible name | component spec                            | PASS                                                                                  |
-| axe — 7 documented states                          | component spec                            | PASS                                                                                  |
-| Computed accessibility tree                        | `e2e/keyboard/table.spec.ts`              | PASS (Chromium) — Firefox and WebKit not installed on this machine                    |
-| Tree still reports a table at 320px                | `e2e/a11y/reflow.spec.ts`                 | PASS (Chromium)                                                                       |
-| Contrast, all themes                               | `tools/contrast-validator`                | PASS — 120/120 across 3 themes                                                        |
-| forced-colors                                      | `e2e/forced-colors/navigation.spec.ts`    | PASS (Chromium) — sort indicator, selected-row outline, focus ring                    |
-| Grid mode                                          | —                                         | **OUT OF SCOPE** — separate increment (ADR-0006)                                      |
-| RTL                                                | —                                         | **NOT YET RUN**                                                                       |
-| SSR render + hydration                             | —                                         | **NOT YET RUN**                                                                       |
-| Target size at 320px (SC 2.5.8)                    | `e2e/a11y/reflow.spec.ts`                 | PASS — **after a fix**; the stacked layout originally clipped the sort buttons to 1px |
-| Text-spacing override, 200% zoom                   | —                                         | **NOT YET RUN**                                                                       |
-| Storybook page                                     | —                                         | **NOT WRITTEN**                                                                       |
-| Bundle budget                                      | —                                         | **NOT MEASURED**                                                                      |
-| NVDA + Firefox                                     | —                                         | **NOT YET RUN**                                                                       |
-| VoiceOver + Safari                                 | —                                         | **NOT YET RUN** — no macOS device available                                           |
+| Check                                              | Where                                        | Status                                                                                |
+| -------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Roles, scope and names by `getByRole`              | `libs/components/table/src/table.spec.ts`    | PASS                                                                                  |
+| Sort state machine, blanks-last comparator         | `libs/primitives/table/src/table.spec.ts`    | PASS                                                                                  |
+| Select-all tri-state                               | primitive + component                        | PASS                                                                                  |
+| Repeated heading excluded from the accessible name | component spec                               | PASS                                                                                  |
+| axe — 7 documented states                          | component spec                               | PASS                                                                                  |
+| Computed accessibility tree                        | `e2e/keyboard/table.spec.ts`                 | PASS (Chromium) — Firefox and WebKit not installed on this machine                    |
+| Tree still reports a table at 320px                | `e2e/a11y/reflow.spec.ts`                    | PASS (Chromium)                                                                       |
+| Contrast, all themes                               | `tools/contrast-validator`                   | PASS — 120/120 across 3 themes                                                        |
+| forced-colors                                      | `e2e/forced-colors/navigation.spec.ts`       | PASS (Chromium) — sort indicator, selected-row outline, focus ring                    |
+| Grid mode                                          | —                                            | **OUT OF SCOPE** — separate increment (ADR-0006)                                      |
+| RTL                                                | —                                            | **NOT YET RUN**                                                                       |
+| SSR render + hydration                             | —                                            | **NOT YET RUN**                                                                       |
+| Target size at 320px (SC 2.5.8)                    | `e2e/a11y/reflow.spec.ts`                    | PASS — **after a fix**; the stacked layout originally clipped the sort buttons to 1px |
+| Text-spacing override, 200% zoom                   | —                                            | **NOT YET RUN**                                                                       |
+| Storybook page                                     | `libs/components/table/src/table.stories.ts` | PASS — one story per documented state, so addon-a11y audits each                      |
+| Bundle budget                                      | —                                            | **NOT MEASURED**                                                                      |
+| NVDA + Firefox                                     | —                                            | **NOT YET RUN**                                                                       |
+| VoiceOver + Safari                                 | —                                            | **NOT YET RUN** — no macOS device available                                           |
 
 Open rows are listed rather than omitted because PRD §18.2 requires reporting
 what is actually true. This component is **not** Definition-of-Done complete.

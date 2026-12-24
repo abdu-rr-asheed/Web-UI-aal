@@ -130,6 +130,19 @@ export default defineConfig({
       testMatch: /rtl\/.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+
+    // --- Text spacing (SC 1.4.12) and 200% text resize (SC 1.4.4) ---
+    //
+    // 640px is 1280 at 200% zoom, which is what SC 1.4.4 asks about. The
+    // suite layers the text-spacing overrides on top, because the two
+    // criteria fail the same way — text growing inside a box that was sized
+    // for it — and a component that survives one usually survives both. The
+    // combination is harsher than either alone, which is the point.
+    {
+      name: 'text-spacing',
+      testMatch: /text-spacing\/.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 640, height: 720 } },
+    },
   ],
 
   webServer: {

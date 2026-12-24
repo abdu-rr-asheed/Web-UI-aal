@@ -163,6 +163,7 @@ jobs:
             forced-colors,
             reflow-320,
             rtl,
+            text-spacing,
           ]
     steps:
       - uses: actions/checkout@v5
