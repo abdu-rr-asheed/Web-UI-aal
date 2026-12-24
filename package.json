@@ -27,6 +27,7 @@
     "serve:dist": "node tools/static-server.mjs dist/docs/browser 4173",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "report": "node tools/report-generator/index.mjs",
+    "size": "node tools/bundle-budget/index.mjs",
     "wcag:scaffold": "node tools/wcag-checklist/index.mjs scaffold",
     "wcag:validate": "node tools/wcag-checklist/index.mjs validate",
     "changeset": "changeset",

@@ -127,6 +127,12 @@ jobs:
       - name: Build docs app (audit target)
         run: npx ng build docs
 
+      # TR-11 / NFR-02. Angular CLI budgets do not apply to ng-packagr output,
+      # so the per-entry-point limits the PRD states had nothing enforcing
+      # them. Runs after the library build, which is its input.
+      - name: Bundle budgets per entry point
+        run: npm run size
+
       - name: Build Storybook
         run: npm run build-storybook
 

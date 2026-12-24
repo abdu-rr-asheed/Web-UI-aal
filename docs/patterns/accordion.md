@@ -112,28 +112,28 @@ deliberately rather than leaving to chance.
 
 ## Verification
 
-| Check                                    | Where                                             | Status                                                                    |
-| ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
-| Headings at the author's level, clamped  | `libs/components/accordion/src/accordion.spec.ts` | PASS                                                                      |
-| Every APG keyboard row                   | component spec                                    | PASS                                                                      |
-| Arrows not intercepted inside a panel    | component spec + E2E                              | PASS                                                                      |
-| Panel content survives collapse          | component spec + E2E                              | PASS                                                                      |
-| Multiple vs single open policy           | component spec                                    | PASS                                                                      |
-| Marker excluded from the accessible name | component spec                                    | PASS                                                                      |
-| axe — 5 documented states                | component spec                                    | PASS                                                                      |
-| Computed accessibility tree, headings    | `e2e/keyboard/accordion.spec.ts`                  | PASS (Chromium)                                                           |
-| Tab order into an expanded panel         | E2E                                               | PASS (Chromium)                                                           |
-| Target size ≥ 24px                       | `e2e/a11y/reflow.spec.ts`                         | PASS — **after a fix**; see D-011                                         |
-| Contrast, all themes                     | `tools/contrast-validator`                        | PASS                                                                      |
-| forced-colors                            | —                                                 | **NOT YET RUN** — no accordion assertions written                         |
-| Firefox / WebKit                         | —                                                 | **NOT YET RUN** — browsers not installed on this machine                  |
-| RTL                                      | —                                                 | **NOT YET RUN**                                                           |
-| SSR render + hydration                   | —                                                 | **NOT YET RUN**                                                           |
-| Text-spacing override, 200% zoom         | —                                                 | **NOT YET RUN**                                                           |
-| Storybook page                           | —                                                 | **NOT WRITTEN** — SHOULD/COULD component; the eight MUST pages came first |
-| Bundle budget                            | —                                                 | **NOT MEASURED**                                                          |
-| NVDA + Firefox                           | —                                                 | **NOT YET RUN**                                                           |
-| VoiceOver + Safari                       | —                                                 | **NOT YET RUN** — no macOS device available                               |
+| Check                                    | Where                                             | Status                                                                                              |
+| ---------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Headings at the author's level, clamped  | `libs/components/accordion/src/accordion.spec.ts` | PASS                                                                                                |
+| Every APG keyboard row                   | component spec                                    | PASS                                                                                                |
+| Arrows not intercepted inside a panel    | component spec + E2E                              | PASS                                                                                                |
+| Panel content survives collapse          | component spec + E2E                              | PASS                                                                                                |
+| Multiple vs single open policy           | component spec                                    | PASS                                                                                                |
+| Marker excluded from the accessible name | component spec                                    | PASS                                                                                                |
+| axe — 5 documented states                | component spec                                    | PASS                                                                                                |
+| Computed accessibility tree, headings    | `e2e/keyboard/accordion.spec.ts`                  | PASS (Chromium)                                                                                     |
+| Tab order into an expanded panel         | E2E                                               | PASS (Chromium)                                                                                     |
+| Target size ≥ 24px                       | `e2e/a11y/reflow.spec.ts`                         | PASS — **after a fix**; see D-011                                                                   |
+| Contrast, all themes                     | `tools/contrast-validator`                        | PASS                                                                                                |
+| forced-colors                            | —                                                 | **NOT YET RUN** — no accordion assertions written                                                   |
+| Firefox / WebKit                         | —                                                 | **NOT YET RUN** — browsers not installed on this machine                                            |
+| RTL                                      | —                                                 | **NOT YET RUN**                                                                                     |
+| SSR render + hydration                   | —                                                 | **NOT YET RUN**                                                                                     |
+| Text-spacing override, 200% zoom         | —                                                 | **NOT YET RUN**                                                                                     |
+| Storybook page                           | —                                                 | **NOT WRITTEN** — SHOULD/COULD component; the eight MUST pages came first                           |
+| Bundle budget                            | `tools/bundle-budget`                             | PASS — 3.1 KB of the 6 KB NFR-02 limit, minified + gzipped, with `@aal/*` and `@angular/*` external |
+| NVDA + Firefox                           | —                                                 | **NOT YET RUN**                                                                                     |
+| VoiceOver + Safari                       | —                                                 | **NOT YET RUN** — no macOS device available                                                         |
 
 Open rows are listed rather than omitted because PRD §18.2 requires reporting
 what is actually true. This component is **not** Definition-of-Done complete.
