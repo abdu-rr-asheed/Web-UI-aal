@@ -196,11 +196,20 @@ jobs:
           npx changeset tag
           git push origin --tags
 
+      # DR-04 / US-09. NOT --strict: an incomplete report is still the most
+      # legible view of how much expert review remains, and it says so in a
+      # banner at the top. Switch to --strict once the checklist is complete,
+      # so a release can never publish a conformance report with holes in it.
+      - name: Generate the VPAT / ACR
+        if: steps.state.outputs.mode == 'publish'
+        run: npm run vpat -- "${{ steps.state.outputs.version }}"
+        continue-on-error: true
+
       - name: Collect audit artefacts
         if: steps.state.outputs.mode == 'publish'
         run: |
           mkdir -p release-assets
-          for dir in reports/axe reports/contrast reports/dashboard; do
+          for dir in reports/axe reports/contrast reports/dashboard reports/vpat; do
             if [ -d "$dir" ]; then
               tar -czf "release-assets/$(basename "$dir")-reports.tar.gz" "$dir"
             else

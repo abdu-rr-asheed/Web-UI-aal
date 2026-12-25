@@ -1,0 +1,52 @@
+name: codeql
+
+# PRD §12.1. Security scanning, non-blocking.
+#
+# Scope note worth stating: CodeQL finds injection, unsafe deserialisation and
+# similar code-level flaws. It finds **no accessibility defects whatever** —
+# that is what the rest of this pipeline is for. It is here because §12.1 asks
+# for it and because a library distributed on npm under the user's own name
+# should not ship a known code-execution flaw, not because it contributes
+# anything to the conformance claim.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly. The codebase changes far more slowly than CodeQL's rule set, so
+    # a scheduled run mostly catches NEW rules applied to OLD code — which is
+    # the case a push-triggered scan never covers.
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ['javascript-typescript']
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-and-quality
+
+      # No build step: this is a TypeScript library and CodeQL analyses the
+      # sources directly. Building first would analyse the FESM bundles as
+      # well, which are generated output and would duplicate every finding.
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:${{ matrix.language }}'

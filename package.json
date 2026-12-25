@@ -30,6 +30,7 @@
     "size": "node tools/bundle-budget/index.mjs",
     "wcag:scaffold": "node tools/wcag-checklist/index.mjs scaffold",
     "wcag:validate": "node tools/wcag-checklist/index.mjs validate",
+    "vpat": "node tools/vpat-generator/index.mjs",
     "sr:generate": "node tools/sr-matrix/index.mjs generate",
     "sr:check": "node tools/sr-matrix/index.mjs check",
     "changeset": "changeset",
