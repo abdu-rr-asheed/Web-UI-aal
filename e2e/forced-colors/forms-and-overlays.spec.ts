@@ -90,9 +90,11 @@ test.describe('Text Field — the control keeps a boundary', () => {
     await field.fill('not-an-email');
     await field.blur();
 
+    // Retrying, for the same reason as the select tick below: `toBeVisible`
+    // waits for the element, not for its text.
     const icon = page.locator('.aal-field__error-icon').first();
     await expect(icon).toBeVisible();
-    expect((await icon.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
+    await expect(icon).not.toBeEmpty();
   });
 });
 
@@ -116,10 +118,24 @@ test.describe('Select — the popup is distinguishable from the page', () => {
     // Scoped to the OPEN listbox: an unscoped getByRole('option') also matches
     // the native <select>'s options elsewhere on the page, which are not
     // visible and never will be.
-    await page.getByRole('listbox').getByRole('option').first().click();
+    const option = page.getByRole('listbox').getByRole('option').first();
+    await option.click();
 
+    // A RETRYING assertion, not `await check.textContent()`.
+    //
+    // The one-shot read passed on Windows and failed on Ubuntu: it reads once,
+    // immediately after the click, and Angular may not have re-rendered the
+    // tick yet. Nothing about the component is slower there — the test simply
+    // had no tolerance for when the frame lands.
+    //
+    // This repository has already paid for this once: e2e/keyboard/select.spec.ts
+    // had its non-retrying getAttribute reads replaced for exactly this reason.
+    // I reintroduced the pattern on 2026-12-24 and CI caught it.
     const check = page.locator('.aal-select__check').first();
-    expect((await check.textContent())?.trim()).not.toBe('');
+    await expect(check).toHaveText('✓');
+
+    // And the state it is drawn from, so a failure says which half broke.
+    await expect(option).toHaveAttribute('aria-selected', 'true');
   });
 
   test('the native select keeps a border too', async ({ page }) => {
