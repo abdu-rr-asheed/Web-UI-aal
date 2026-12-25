@@ -12,13 +12,17 @@ name: nightly-audit
 #
 # ## What this does NOT yet do
 #
-# BR-05 says "against the **published** docs site". There is no published docs
-# site: GitHub Pages is not deployed, so release.yml's Pages step does not
-# exist either. This workflow therefore builds and serves the docs from the
-# commit it runs on, which measures the committed code rather than the
-# deployed artefact — a weaker claim, and the loop PRD §12.5 step 4 describes
-# is not closed until Pages ships. Set the `DOCS_SITE_URL` repository variable
-# and this targets the real thing instead.
+# BR-05 says "against the **published** docs site". `pages.yml` now deploys
+# one, so the loop PRD §12.5 step 4 describes can finally be closed — but it
+# is NOT closed automatically. Set the `DOCS_SITE_URL` repository variable to
+# the deployed URL and this audits the real artefact; leave it unset and this
+# builds and serves the docs from the commit it runs on, which measures the
+# committed code rather than what users receive.
+#
+# The difference is not academic: a deployment step that drops a file, or a
+# base-href that breaks asset loading, is invisible to an audit of the source
+# and obvious to an audit of the site. The job summary states which of the two
+# it measured, every run, so a reader never has to guess.
 
 on:
   schedule:
@@ -180,6 +184,12 @@ jobs:
             echo
             echo "Trend step: **${{ steps.trend.outcome }}**"
             echo
-            echo "BR-05 asks for the audit to run against the *published* docs site."
-            echo "Pages is not deployed, so this ran against the committed code instead."
+            if [ -n "${{ vars.DOCS_SITE_URL }}" ]; then
+              echo "Target: the **published** site — ${{ vars.DOCS_SITE_URL }} (BR-05 satisfied)."
+            else
+              echo "Target: the **committed code**, not the published site."
+              echo
+              echo "BR-05 asks for the published docs site. \`pages.yml\` deploys one;"
+              echo "set the \`DOCS_SITE_URL\` repository variable to point this at it."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
