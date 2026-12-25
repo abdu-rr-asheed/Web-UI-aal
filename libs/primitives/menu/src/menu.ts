@@ -61,7 +61,20 @@ export class AalMenuState {
   readonly items: Signal<readonly AalMenuItem[]> = this.itemsState.asReadonly();
   readonly activeIndex: Signal<number> = this.activeIndexState.asReadonly();
 
-  /** Indices the user can actually reach. Disabled items are skipped, per APG. */
+  /**
+   * Indices the user can actually reach. Disabled items are skipped.
+   *
+   * **This is NOT what APG says**, and the comment here used to claim it was.
+   * The Menu pattern states that disabled items *can receive focus* but cannot
+   * be activated — so a screen-reader user can discover that an action exists
+   * and is currently unavailable, which skipping hides from them entirely.
+   *
+   * Skipping is faster to operate; focusing is more informative. By this
+   * project's own rule accessibility wins, so this should change — but it is a
+   * rendered keyboard-behaviour change and therefore semver-major under
+   * ADR-0010. Recorded in docs/patterns/menu.md as an open divergence rather
+   * than altered in passing. Corrected the false citation 2026-12-25.
+   */
   readonly enabledIndices = computed(() =>
     this.itemsState()
       .map((item, i) => (item.disabled ? -1 : i))

@@ -49,7 +49,10 @@ const meta: Meta<ButtonArgs> = {
       control: 'text',
       description: 'Only for buttons whose content cannot supply a name. Prefer projected text.',
     },
-    pressed: { control: 'boolean', description: 'Toggle state. Leave undefined for an ordinary button.' },
+    pressed: {
+      control: 'boolean',
+      description: 'Toggle state. Leave undefined for an ordinary button.',
+    },
   },
   parameters: {
     docs: {

@@ -29,7 +29,10 @@ export interface AalBreadcrumbItem {
  *
  * 4. **Separators are decorative.** A "/" between crumbs read aloud as "slash"
  *    four times is noise, and the list structure already conveys the
- *    separation. They carry `aria-hidden` and are drawn by CSS rather than
+ *    separation. They are drawn ENTIRELY by CSS — no separator element is
+ *    rendered at all, so there is nothing for a screen reader to announce and
+ *    nothing needing `aria-hidden`. (This comment previously claimed an
+ *    `aria-hidden` attribute that does not exist; corrected 2026-12-25.)
  *    placed in the content, so they cannot be selected or copied either.
  */
 @Component({

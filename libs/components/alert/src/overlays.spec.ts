@@ -76,6 +76,42 @@ describe('AalAlert (SC 4.1.3)', () => {
       await setup(`<aal-alert message="Saved" [dismissible]="true" />`);
       expect(screen.getByRole('button', { name: 'Dismiss message' })).toBeTruthy();
     });
+
+    /*
+     * Found 2026-12-25 while specifying the component against the APG Alert
+     * pattern. The dismiss button used to sit INSIDE the aria-atomic live
+     * region, which tells assistive technology to present the whole region as
+     * the message — and a button's accessible name is part of that text
+     * alternative. So an alert meant to say "Error: payment declined"
+     * announced "Error: payment declined, Dismiss message".
+     *
+     * APG gives no guidance: the Alert pattern never mentions interactive
+     * content at all. The placement is therefore AAL's decision, and this
+     * test is what stops it drifting back.
+     */
+    it('keeps the dismiss button OUTSIDE the atomic live region', async () => {
+      const { container } = await setup(
+        `<aal-alert message="Payment declined" [dismissible]="true" />`,
+      );
+      const region = container.querySelector('[aria-live]');
+      const dismiss = screen.getByRole('button', { name: 'Dismiss message' });
+
+      expect(region).not.toBeNull();
+      expect(region!.getAttribute('aria-atomic')).toBe('true');
+      expect(
+        region!.contains(dismiss),
+        'the dismiss label would be announced as part of every alert',
+      ).toBe(false);
+    });
+
+    it('still announces the message itself from inside the region', async () => {
+      // The other half: moving the button out must not move the message out.
+      const { container } = await setup(
+        `<aal-alert message="Payment declined" [dismissible]="true" />`,
+      );
+      const region = container.querySelector('[aria-live]');
+      expect(region!.textContent).toContain('Payment declined');
+    });
   });
 });
 

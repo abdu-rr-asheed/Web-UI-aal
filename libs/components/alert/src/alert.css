@@ -1,7 +1,30 @@
+/*
+ * The shell carries the visual box; the live region and the dismiss button are
+ * siblings inside it. The button sits OUTSIDE the region on purpose — see the
+ * template comment: aria-atomic="true" would otherwise fold its label into
+ * every announcement.
+ */
+.aal-alert-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aal-space-2);
+}
+
+.aal-alert-shell:not([class*='aal-alert--']) {
+  display: contents;
+}
+
+.aal-alert-region {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
 /** Alert and status (SC 4.1.3). */
 
 .aal-alert {
   display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   gap: var(--aal-space-2);
   align-items: flex-start;
   padding: var(--aal-space-3);

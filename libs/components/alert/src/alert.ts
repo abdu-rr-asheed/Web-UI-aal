@@ -52,43 +52,60 @@ export type AalAlertTone = 'info' | 'success' | 'warning' | 'error';
       its text is often missed entirely — the screen reader was not watching
       the node yet. The @if lives INSIDE, on the content, never on the region.
     -->
-    <div
-      class="aal-alert-region"
-      [attr.role]="role()"
-      [attr.aria-live]="ariaLive()"
-      [attr.aria-atomic]="'true'"
-    >
-      @if (message()) {
-        <div class="aal-alert" [class]="'aal-alert--' + tone()">
-          <!-- Decorative: the tone is carried by the text and the role. -->
-          <span class="aal-alert__icon" aria-hidden="true">{{ icon() }}</span>
+    <div class="aal-alert-shell" [class]="message() ? 'aal-alert--' + tone() : ''">
+      <div
+        class="aal-alert-region"
+        [attr.role]="role()"
+        [attr.aria-live]="ariaLive()"
+        [attr.aria-atomic]="'true'"
+      >
+        @if (message()) {
+          <div class="aal-alert">
+            <!-- Decorative: the tone is carried by the text and the role. -->
+            <span class="aal-alert__icon" aria-hidden="true">{{ icon() }}</span>
 
-          <div class="aal-alert__content">
-            @if (heading()) {
-              <p class="aal-alert__heading">{{ heading() }}</p>
-            }
-            <p class="aal-alert__message">
-              <!--
-                The tone is stated in words as well as colour and icon: a red
-                border says nothing to a screen-reader user, and nothing at all
-                to someone with a colour-vision deficiency (AR-13 / SC 1.4.1).
-              -->
-              <span class="aal-visually-hidden">{{ toneLabel() }}: </span>
-              {{ message() }}
-            </p>
+            <div class="aal-alert__content">
+              @if (heading()) {
+                <p class="aal-alert__heading">{{ heading() }}</p>
+              }
+              <p class="aal-alert__message">
+                <!--
+                  The tone is stated in words as well as colour and icon: a red
+                  border says nothing to a screen-reader user, and nothing at all
+                  to someone with a colour-vision deficiency (AR-13 / SC 1.4.1).
+                -->
+                <span class="aal-visually-hidden">{{ toneLabel() }}: </span>
+                {{ message() }}
+              </p>
+            </div>
           </div>
+        }
+      </div>
 
-          @if (dismissible()) {
-            <button
-              type="button"
-              class="aal-alert__dismiss"
-              [attr.aria-label]="dismissLabel()"
-              (click)="dismissed.emit()"
-            >
-              <span aria-hidden="true">✕</span>
-            </button>
-          }
-        </div>
+      <!--
+        OUTSIDE the live region, deliberately.
+
+        An atomic live region tells assistive technology to present the
+        ENTIRE region as the message whenever any part of it changes, and a
+        button's accessible name is part of that text alternative. With the
+        dismiss control inside, an alert meant to announce "Error: payment
+        declined" announced "Error: payment declined, Dismiss message" — the
+        label of a control read as though it were part of the sentence.
+
+        It stays inside the visual shell, so nothing moves on screen; only the
+        boundary of what gets announced changes. APG gives no guidance here at
+        all — the Alert pattern never mentions interactive content — so this is
+        AAL's decision, recorded in docs/patterns/alert.md.
+      -->
+      @if (message() && dismissible()) {
+        <button
+          type="button"
+          class="aal-alert__dismiss"
+          [attr.aria-label]="dismissLabel()"
+          (click)="dismissed.emit()"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
       }
     </div>
   `,

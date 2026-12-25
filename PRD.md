@@ -1194,6 +1194,13 @@ and marked **Corrected 2026-12-25**, with the evidence that justifies it.
 | 9.4 / 9.5 | CDK overlay container and position strategy | Inline rendering; `@angular/cdk/overlay` imported nowhere | [ADR-0004](decisions/ADR-0004-inline-dialog-rather-than-cdk-overlay-or-native-dialog.md) |
 | 9.5 | SC 2.3.3 in the covered list | Removed — Level **AAA**, and absent from Appendix B | Appendix B; AR-20 marks it A/AAA |
 
+| 9.9 | Switch: `aria-checked` on a native checkbox | Removed — APG says the native `checked` attribute is used **in place of** `aria-checked` for this element | APG Switch pattern, fetched 2026-12-25 |
+| 9.9 | Tooltip "wired by CDK `AriaDescriber`" | Wired by the component itself | `libs/components/tooltip/src/tooltip.ts` hand-rolls it; `AriaDescriber` is imported nowhere |
+| 9.9 | Disclosure "`Escape` closes" | **Not implemented** — the component binds no keys at all | `libs/components/disclosure/src/disclosure.ts` has no keydown handler |
+| 9.9 | Breadcrumb SC list included **2.4.8** | Removed — Level **AAA**, and absent from Appendix B | Appendix B. Same error class as SC 2.3.3 in §9.5 |
+| 9.9 | Breadcrumb keyboard "`Tab`" | "—", matching APG's "Not applicable" | APG Breadcrumb pattern |
+| App. D | ADR-0004 titled "CDK Overlay rather than the native `<dialog>`" | Retitled to match what it actually records | The ADR itself |
+
 Recording the corrections rather than silently rewriting them is deliberate.
 A specification that quietly matches the implementation afterwards proves
 nothing about whether the implementation followed the specification, and the
@@ -1209,12 +1216,12 @@ behaviour before building it (§18.2).
 | Link | `<a href>`; `aria-current` when applicable | `Enter` | Standard | 2.4.4, 2.4.7, 1.4.1 |
 | Skip Link | `<a href="#main">`, first in DOM, visible on focus | `Enter` | Moves focus **and** scroll to `<main tabindex="-1">` | 2.4.1 |
 | Visually Hidden | `.aal-visually-hidden` clip pattern (never `display:none`) | — | Focusable variant becomes visible on focus | 1.3.1 |
-| Switch | `role="switch"` on a native checkbox, `aria-checked` | `Space` | Standard | 4.1.2, 1.4.1 |
-| Tooltip | `role="tooltip"` wired by CDK `AriaDescriber`; never the sole source of a name | `Escape` dismisses; shows on focus as well as hover | Focus never enters the tooltip | **1.4.13**, 4.1.2 |
-| Disclosure/Popover | `aria-expanded` + `aria-controls` on a `<button>` | `Enter`/`Space`; `Escape` closes | Focus moves into the popover only if it is interactive, and returns on close | 4.1.2, 1.4.13 |
+| Switch | `role="switch"` on a native checkbox | `Space` | Standard | 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.4.7, 2.5.3, 2.5.8, 4.1.2 |
+| Tooltip | `role="tooltip"`, `aria-describedby` wired by the component itself; never the sole source of a name | `Escape` dismisses; shows on focus as well as hover | Focus never enters the tooltip | **1.4.13**, 2.1.1, 4.1.2 |
+| Disclosure/Popover | `aria-expanded` + `aria-controls` on a `<button>` | `Enter`/`Space` (native). **`Escape` is not implemented** | Focus stays on the trigger | 1.3.1, 2.1.1, 2.4.7, 2.5.8, 4.1.2 |
 | Alert / Toast | `role="alert"` (assertive) or `role="status"` (polite) | Toast dismiss is keyboard-reachable; auto-dismiss is disabled by default | Focus never stolen | **4.1.3**, 2.2.1 |
 | Menu Button | `aria-haspopup="menu"`, `role="menu"`/`menuitem` (correct here — it *is* an application menu) | `↓` opens, arrows move, typeahead, `Escape` closes | Roving tabindex; focus returns to trigger | 2.1.1, 2.1.2, 4.1.2 |
-| Breadcrumb | `<nav aria-label="Breadcrumb">` → `<ol>`; `aria-current="page"` on last | `Tab` | Standard | 2.4.8, 1.3.1 |
+| Breadcrumb | `<nav aria-label="Breadcrumb">` → `<ol>`; `aria-current="page"` on last | — (APG: "not applicable") | Standard | 1.3.1, 2.4.4, 2.4.7, 2.5.8, 4.1.2 |
 | Pagination | `<nav aria-label="Pagination">`; `aria-current="page"` | `Tab` | Focus preserved across page change; change announced | 2.4.7, 4.1.3 |
 | Accordion | Heading-wrapped `<button aria-expanded>` + region | `Enter`/`Space`; optional `↑`/`↓`, `Home`/`End` | Standard tab order | 1.3.1, 2.4.6, 4.1.2 |
 | Combobox | `role="combobox"` + `aria-autocomplete` + `aria-activedescendant` | Full APG combobox model | Focus stays in the input | 4.1.2, 4.1.3, 2.1.2 |
@@ -1835,7 +1842,7 @@ Were a server-side tier ever required post-dissertation — for example a hosted
 | ADR-0001 | No runtime backend; static distribution only | §8.1 |
 | ADR-0002 | Two-tier headless/styled architecture with an L3 primitive layer | §7.2, §7.5 |
 | ADR-0003 | Vitest (via `@angular/build:unit-test`) + Testing Library instead of Karma/Jasmine | §19.2 |
-| ADR-0004 | CDK Overlay rather than the native `<dialog>` element | §9.5 |
+| ADR-0004 | Inline rendering rather than CDK Overlay or the native `<dialog>` element | §9.4, §9.5 |
 | ADR-0005 | Disclosure Navigation Menu pattern rather than `role="menu"` for site navigation | §9.6 |
 | ADR-0006 | Native `<table>` semantics rather than CSS-grid layout for Data Table | §9.8 |
 | ADR-0007 | Sealed invariant tokens; focus and target-size values not consumer-overridable | §10.2 |

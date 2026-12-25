@@ -1,7 +1,7 @@
 # Screen-reader script — choice
 
 **Requirement:** TR-09 (MUST) · **Release:** 1.0.0
-**Generated:** 2026-12-24 from `docs/patterns/choice.md` — do not edit by hand above this line.
+**Generated:** 2026-12-25 from `docs/patterns/choice.md` — do not edit by hand above this line.
 
 ---
 
