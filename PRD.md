@@ -1079,7 +1079,7 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | Aspect | Specification |
 |---|---|
 | **APG pattern** | — (native input with correct labelling) |
-| **Structure** | `aal-field` is a container directive providing `AriaIdService`-generated IDs to its projected `aalLabel`, `aalControl`, `aalHint` and `aalError` children via hierarchical DI. |
+| **Structure** | `<aal-text-field>` renders the whole field — label, control, hint, error and counter — taking text as inputs rather than expecting the consumer to assemble projected parts. **Corrected 2026-12-25:** this previously specified an `aal-field` container directive feeding ids to projected `aalLabel` / `aalControl` / `aalHint` / `aalError` children via hierarchical DI. That design was not built. Assembling the parts is precisely what goes wrong in practice (`for`/`id` pairs drift during refactors and nothing fails loudly), so the component owns the assembly. The `AalField` primitive in `libs/primitives/field/` still implements the DI design and is unused. See `docs/patterns/text-field.md`. |
 | **Role/semantics** | Native `<input>`/`<textarea>`; `<label for>` always rendered and always visible (a visually-hidden label is an explicit, documented opt-in, never the default). |
 | **Keyboard** | Native text-editing behaviour, unmodified. No key interception. |
 | **Focus** | Standard tab stop. On form-submit validation failure, focus moves to the first invalid control and its error is announced. |
@@ -1099,8 +1099,8 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | **Element** | Native `<input type="checkbox">` / `<input type="radio">` visually replaced by a styled indicator, with the native input retained (not `display:none`) so the accessibility tree and forced-colors mode both stay correct. |
 | **Role/semantics** | Implicit `checkbox` / `radio`; group wrapped in `<fieldset>` with `<legend>` as the group's accessible name. |
 | **Keyboard — checkbox** | `Space` toggles · `Tab` in/out. |
-| **Keyboard — radio group** | `Tab` enters the group at the checked radio (or the first if none checked) · `↓`/`→` next + select · `↑`/`←` previous + select · wraps · `Space` selects focused. Single tab stop for the whole group (AR-04). |
-| **Focus** | Radio group is one tab stop; roving `tabindex` inside. RTL inverts `←`/`→` (FR-13). |
+| **Keyboard — radio group** | `Tab` enters the group at the checked radio (or the first if none checked) · `↓`/`→` next + select · `↑`/`←` previous + select · `Space` selects focused. Single tab stop for the whole group (AR-04). **Wrapping is the platform's, not AAL's:** Chromium and Firefox wrap, **WebKit clamps** at both ends. Measured against plain HTML and recorded as D-009 — the cost of delegating to native inputs rather than rebuilding them. |
+| **Focus** | Radio group is one tab stop, **provided natively by same-`name` radios — AAL sets no `tabindex` anywhere.** Corrected 2026-12-25: this previously said "roving `tabindex` inside", which describes the APG example's technique for `<div role="radio">` widgets, not this implementation. RTL arrow inversion is likewise browser behaviour for native radios and is not uniform; it is asserted for AAL's own composite widgets in `e2e/rtl/` (FR-13). |
 | **States** | `checked` (native), `aria-checked="mixed"` for the indeterminate checkbox, `aria-describedby` for per-option hints, `aria-invalid` + group-level error on the fieldset. |
 | **Forced colors** | Indicator drawn with `currentColor`/system keywords so it survives `forced-colors: active` (AR-19). |
 | **Target size** | Label text is part of the hit area; total target ≥24×24 px (AR-09). |
@@ -1111,12 +1111,12 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | Aspect | Specification |
 |---|---|
 | **APG pattern** | Listbox (with Select-Only Combobox trigger semantics) |
-| **Element** | Button trigger + CDK-overlay listbox. A native `<select>` variant is also shipped and is the **documented default recommendation** for simple single-select cases — the custom listbox exists for multi-select, option grouping and rich option content. |
+| **Element** | Button trigger + **inline** listbox rendered in the trigger's own DOM subtree. A native `<select>` variant is also shipped and is the **documented default recommendation** for simple single-select cases — the custom listbox exists for multi-select and rich option content. **Corrected 2026-12-25:** this previously specified a CDK-overlay listbox. `@angular/cdk/overlay` is imported nowhere in the library; a portal would move the options out of the trigger's subtree, which `aria-activedescendant` depends on. See ADR-0004. Note that **option grouping is specified below but not implemented**. |
 | **Role/semantics** | Trigger: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-haspopup="listbox"`. Popup: `role="listbox"`, options `role="option"` with `aria-selected`; groups use `role="group"` with `aria-label`. |
 | **Keyboard** | Closed: `Enter`/`Space`/`↓`/`↑`/`Alt+↓` opens · printable characters open and typeahead-select. Open: `↑`/`↓` move active option · `Home`/`End` first/last · `PageUp`/`PageDown` ±10 · printable typeahead (500 ms window) · `Enter` selects and closes · `Escape` closes without changing selection · `Tab` closes and moves on · multi-select adds `Shift+↑/↓`, `Ctrl+A`. |
 | **Focus** | Focus remains on the trigger; the active option is tracked with `aria-activedescendant` (avoids the focus-shift announcement problems seen in mainstream libraries). Focus returns to the trigger on close. |
 | **States** | `aria-expanded`, `aria-activedescendant`, `aria-selected`, `aria-multiselectable`, `aria-disabled` on options, `aria-invalid` on the trigger. |
-| **Positioning** | CDK flexible position strategy constrained so the trigger is never occluded by its own popup — direct implementation of **SC 2.4.11**. |
+| **Positioning** | Rendered inline **below** the trigger, so the popup cannot occlude the focused trigger — a direct implementation of **SC 2.4.11**, satisfied by layout rather than by a configured position strategy. `e2e/keyboard/select.spec.ts` asserts the geometry rather than trusting the CSS. **Corrected 2026-12-25:** previously specified a CDK flexible position strategy (ADR-0004). |
 | **Announcements** | Selection changes announced politely, including the count in multi-select ("3 of 12 selected"). |
 | **SC covered** | 1.3.1, 1.4.3, 1.4.11, 1.4.13, 2.1.1, 2.1.2, 2.4.3, 2.4.7, **2.4.11**, 2.5.8, 4.1.2, 4.1.3 |
 
@@ -1125,7 +1125,7 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | Aspect | Specification |
 |---|---|
 | **APG pattern** | Dialog (Modal) |
-| **Element** | CDK overlay container. `<dialog>` element evaluated as an alternative and documented in ADR-0004; the CDK overlay is chosen for consistent cross-browser focus and `inert` behaviour, with `inert` applied to background content explicitly. |
+| **Element** | A container rendered inline by `@if`, with a sibling scrim. **Corrected 2026-12-25:** this previously specified a CDK overlay container. Neither CDK Overlay nor the native `<dialog>` element is used — ADR-0004 records all three options and why inline won, together with its cost (AAL owns modality and teardown, and teardown was got wrong once: failure mode 6). `inert` is applied to background content explicitly. |
 | **Role/semantics** | `role="dialog"` (or `alertdialog` for the confirm variant), `aria-modal="true"`, `aria-labelledby` → `aalDialogTitle`, `aria-describedby` → `aalDialogDescription` when present. |
 | **Keyboard** | `Tab`/`Shift+Tab` cycle within the dialog only · `Escape` closes the top-most dialog · no key reaches background content. |
 | **Focus — on open** | `[aalFocusInitial]` if present → else the first tabbable element → else the dialog container (`tabindex="-1"`). Never auto-focus a destructive action. |
@@ -1134,7 +1134,7 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | **Nesting** | A dismiss-layer stack; `Escape` closes only the top-most layer. |
 | **Scroll** | Body scroll locked without layout shift; scroll position restored on close. |
 | **Motion** | Entry/exit animation disabled under `prefers-reduced-motion` (AR-20). |
-| **SC covered** | 1.3.1, 2.1.1, **2.1.2**, 2.4.3, 2.4.7, **2.4.11**, 2.3.3, 4.1.2, 4.1.3 |
+| **SC covered** | 1.3.1, 2.1.1, **2.1.2**, 2.4.3, 2.4.7, **2.4.11**, 4.1.2, 4.1.3 |
 | **Known failure it prevents** | The single most common complex-widget failure: dialogs that do not trap focus, do not close on `Escape`, or lose focus on close. |
 
 ### 9.6 Navigation Menu — `<aal-nav>`
@@ -1179,6 +1179,28 @@ Each of the eight MUST components is specified below in the form that becomes (a
 | **Empty / loading / error** | Announced through a `role="status"` region; the loading state never removes the table from the accessibility tree without an announcement. |
 | **Pagination** | `<nav aria-label="Table pagination">` with `aria-current="page"`; result-count changes announced politely. |
 | **SC covered** | 1.3.1, 1.3.2, 1.4.1, 1.4.10, 1.4.11, 2.1.1, 2.4.3, 2.4.6, 2.4.7, 2.5.7, 2.5.8, 4.1.2, 4.1.3 |
+
+### 9.9a Corrections to this section
+
+Five rows in §9.1–§9.8 described architecture that was never built. They were
+written before implementation and not revisited; each is now corrected in place
+and marked **Corrected 2026-12-25**, with the evidence that justifies it.
+
+| § | Was | Is | Evidence |
+|---|---|---|---|
+| 9.2 | `aal-field` container directive with projected children | One `<aal-text-field>` component owning the whole field | `docs/patterns/text-field.md` divergence 1 |
+| 9.3 | "roving `tabindex` inside" the radio group | No `tabindex` anywhere; the single tab stop is native | `libs/components/choice/src/radio-group.ts` |
+| 9.3 | Arrow keys "wrap", unqualified | Chromium and Firefox wrap; **WebKit clamps** | D-009, measured against plain HTML |
+| 9.4 / 9.5 | CDK overlay container and position strategy | Inline rendering; `@angular/cdk/overlay` imported nowhere | [ADR-0004](decisions/ADR-0004-inline-dialog-rather-than-cdk-overlay-or-native-dialog.md) |
+| 9.5 | SC 2.3.3 in the covered list | Removed — Level **AAA**, and absent from Appendix B | Appendix B; AR-20 marks it A/AAA |
+
+Recording the corrections rather than silently rewriting them is deliberate.
+A specification that quietly matches the implementation afterwards proves
+nothing about whether the implementation followed the specification, and the
+gap between the two is itself a finding about specifying accessibility
+behaviour before building it (§18.2).
+
+---
 
 ### 9.9 SHOULD/COULD component summary
 
