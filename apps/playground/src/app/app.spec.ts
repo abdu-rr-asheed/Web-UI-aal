@@ -8,7 +8,7 @@ import { App } from './app';
  * The playground app is an audit target — Lighthouse and Playwright run against it
  * (TR-06, NFR-13) — so its landmark and heading structure is a requirement,
  * not incidental markup. These assertions locate elements the way a screen
- * reader does (CLAUDE.md test conventions): by role and accessible name.
+ * reader does (ENGINEERING.md test conventions): by role and accessible name.
  */
 describe('App shell', () => {
   beforeEach(async () => {

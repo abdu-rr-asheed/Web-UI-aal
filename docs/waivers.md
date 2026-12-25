@@ -1,6 +1,6 @@
 # Accessibility waivers
 
-**Policy:** PRD §12.4 · **Referenced by:** CLAUDE.md, `.github/workflows/pr-validate.yml`
+**Policy:** PRD §12.4 · **Referenced by:** ENGINEERING.md, `.github/workflows/pr-validate.yml`
 **Last reviewed:** 2026-12-23
 
 ---
@@ -10,7 +10,7 @@
 Nothing in AAL is currently shipping with a waived accessibility finding. This
 file exists anyway, for two reasons.
 
-The first is that PRD §12.4 and CLAUDE.md both instruct a contributor to file a
+The first is that PRD §12.4 and ENGINEERING.md both instruct a contributor to file a
 waiver here rather than weaken a gate, and an instruction pointing at a file
 that does not exist is an instruction nobody can follow. Under deadline
 pressure, the path of least resistance then becomes editing the gate instead —

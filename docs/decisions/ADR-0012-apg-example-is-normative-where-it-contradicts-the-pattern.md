@@ -9,7 +9,7 @@
 
 ## Context
 
-CLAUDE.md says to prefer the APG source over memory, and the `apg-spec-extractor`
+ENGINEERING.md says to prefer the APG source over memory, and the `apg-spec-extractor`
 agent exists so keyboard tables are never written from recall. That instruction
 assumes the APG speaks with one voice. It does not.
 
@@ -59,7 +59,7 @@ the pattern pages are prose abstractions over them. Where the two disagree, the
 example is the one whose behaviour someone has observed an AT user encounter.
 
 **It is more complete.** The Checkbox pattern's keyboard section lists one key.
-CLAUDE.md requires one test per interaction-table row — against the pattern
+ENGINEERING.md requires one test per interaction-table row — against the pattern
 page alone, a conformant Checkbox needs exactly one keyboard test, which is
 obviously wrong. The example supplies the rows that make the requirement
 meaningful.

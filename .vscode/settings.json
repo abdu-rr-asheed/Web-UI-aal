@@ -4,7 +4,7 @@
   // with the pipeline. Nothing here is a style opinion that CI does not
   // already enforce.
 
-  // TypeScript 6.0.3 is pinned (CLAUDE.md: do not upgrade without an ADR).
+  // TypeScript 6.0.3 is pinned (ENGINEERING.md: do not upgrade without an ADR).
   // Without this, VS Code uses its own bundled TypeScript, which drifts from
   // the version the build and `npm run typecheck` use — so the editor and CI
   // disagree about what compiles.
@@ -60,10 +60,10 @@
     "**/test-results/**": true
   },
 
-  // Research data. .claude/settings.json already denies reading this path so
-  // participant data cannot reach an AI context; hiding it from the explorer
-  // is the same intent applied to the editor, where an open file can be
-  // picked up by completions.
+  // Research data. The human-participant studies were withdrawn and no
+  // participant data was ever collected, but the directory is hidden from
+  // the explorer so that nothing placed here later is opened incidentally
+  // and picked up by an editor completion provider.
   "files.exclude": {
     "research/data": true
   },

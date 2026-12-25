@@ -5,7 +5,7 @@ import { Injectable } from '@angular/core';
  *
  * Every `aria-labelledby`, `aria-describedby`, `aria-controls` and
  * `aria-activedescendant` in AAL resolves through here. Hand-rolled IDs are
- * banned (CLAUDE.md) for two reasons:
+ * banned (ENGINEERING.md) for two reasons:
  *
  *   1. Two instances of the same component on one page would emit duplicate
  *      IDs, and a duplicate ID silently repoints an ARIA relationship at the

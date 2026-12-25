@@ -196,7 +196,7 @@ module.exports = tseslint.config(
   {
     files: ['**/*.spec.ts'],
     rules: {
-      // Tests locate elements the way a screen reader does (CLAUDE.md, PRD §11.4).
+      // Tests locate elements the way a screen reader does (ENGINEERING.md, PRD §11.4).
       // getByTestId is banned: if a test cannot find an element by role and
       // accessible name, neither can assistive technology — and that failure is
       // the accessibility defect, not a testing inconvenience.

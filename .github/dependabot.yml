@@ -1,7 +1,7 @@
 # PRD §12.1 — dependency updates, non-blocking.
 #
 # Grouped and scheduled rather than per-package and immediate, deliberately.
-# The toolchain is PINNED (CLAUDE.md: "do not upgrade without an ADR") because
+# The toolchain is PINNED (ENGINEERING.md: "do not upgrade without an ADR") because
 # an Angular major landing mid-project is risk R5 in PRD §17. Dependabot's job
 # here is to SURFACE updates for a human to decide on, not to apply them.
 version: 2
@@ -27,7 +27,7 @@ updates:
       tooling:
         patterns: ['eslint*', '@eslint/*', 'typescript-eslint', 'angular-eslint', 'prettier', 'stylelint*', 'style-dictionary', '@changesets/*']
     ignore:
-      # Majors are an ADR decision, not a PR to merge. See CLAUDE.md and
+      # Majors are an ADR decision, not a PR to merge. See ENGINEERING.md and
       # ADR-0011; the Angular major in particular is pinned for the duration
       # of the project (PRD §17, R5).
       - dependency-name: '@angular/*'

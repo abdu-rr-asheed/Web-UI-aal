@@ -14,7 +14,7 @@
     // prettier ^3.8 — `npm run format:check` is a gate.
     "esbenp.prettier-vscode",
 
-    // stylelint ^17.14 — carries the `outline: none` rule, which CLAUDE.md
+    // stylelint ^17.14 — carries the `outline: none` rule, which ENGINEERING.md
     // and PRD §10 make a hard error with no exceptions.
     "stylelint.vscode-stylelint",
 

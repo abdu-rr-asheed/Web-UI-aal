@@ -79,7 +79,7 @@ With a single projected control this is correct and with two it is arbitrary.
 
 It is set with `setAttribute` from the L4 component, outside Angular's template
 binding. It is still a **single origin**, so the research claim holds — but
-CLAUDE.md says L4 must not own ARIA, and this does.
+ENGINEERING.md says L4 must not own ARIA, and this does.
 
 ### PRD said CDK `AriaDescriber`; it does not use it
 
@@ -88,7 +88,7 @@ CLAUDE.md says L4 must not own ARIA, and this does.
 
 Adopting `AriaDescriber` behind an L2 facade would fix both gaps above as a
 side effect — CDK handles trigger identification and id management — and
-CLAUDE.md already mandates wrapping CDK where CDK solves the problem.
+ENGINEERING.md already mandates wrapping CDK where CDK solves the problem.
 
 ### `focusout` is bound on the host, not the trigger
 
