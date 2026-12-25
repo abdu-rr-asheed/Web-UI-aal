@@ -1,4 +1,38 @@
 {
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=827846
-  "recommendations": ["angular.ng-template"]
+  // Each recommendation below corresponds to a tool that is actually a
+  // devDependency and actually gates CI. Nothing here is decorative.
+  "recommendations": [
+    // Angular language service — template type-checking, go-to-definition
+    // across component templates.
+    "angular.ng-template",
+
+    // eslint ^10 — enforces the layer-boundary rules (PRD §7.6) and the
+    // SSR-safety no-restricted-globals block. A violation fails pr-validate,
+    // so seeing it inline matters.
+    "dbaeumer.vscode-eslint",
+
+    // prettier ^3.8 — `npm run format:check` is a gate.
+    "esbenp.prettier-vscode",
+
+    // stylelint ^17.14 — carries the `outline: none` rule, which CLAUDE.md
+    // and PRD §10 make a hard error with no exceptions.
+    "stylelint.vscode-stylelint",
+
+    // @playwright/test ^1.62 — run and debug individual e2e specs from the
+    // gutter rather than through the 10-project CLI matrix.
+    "ms-playwright.playwright",
+
+    // vitest ^4 — test explorer for the unit suites.
+    "vitest.explorer",
+
+    // Renders the axe/pa11y/contrast JSON under reports/ readably.
+    "mechatroner.rainbow-csv"
+  ],
+
+  "unwantedRecommendations": [
+    // This workspace is Vitest via @angular/build:unit-test, not Karma.
+    // The Karma extension will offer to take over test discovery and find
+    // nothing.
+    "raagh.angular-karma-test-explorer"
+  ]
 }

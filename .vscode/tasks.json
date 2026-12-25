@@ -1,42 +1,210 @@
 {
-  // For more information, visit: https://go.microsoft.com/fwlink/?LinkId=733558
+  // Tasks for the AAL workspace.
+  //
+  // The background problem matchers below are written against the output of
+  // Angular's esbuild-based dev server, which this workspace uses. The CLI
+  // scaffold shipped matchers for the old webpack builder ("Changes detected" /
+  // "bundle generation complete"); those strings are never printed here, so the
+  // task never reported ready and any launch config waiting on it hung.
+  //
+  // Verified output (ng serve docs, 2026-12-25):
+  //   ❯ Building...
+  //   ✔ Building...
+  //   Application bundle generation complete. [5.596 seconds] - <timestamp>
+  //   Watch mode enabled. Watching for file changes...
+  //     ➜  Local:   http://localhost:4200/
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "serve: docs",
       "type": "npm",
-      "script": "start",
+      "script": "start:docs",
       "isBackground": true,
+      "presentation": {
+        "group": "serve",
+        "panel": "dedicated",
+        "reveal": "always"
+      },
       "problemMatcher": {
         "owner": "typescript",
-        "pattern": "$tsc",
+        "source": "ng",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(?:\\s*)(.*\\.ts)(?::(\\d+):(\\d+))?\\s*-\\s*(error|warning)\\s+(TS\\d+)?:?\\s*(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": {
-            "regexp": "Changes detected"
+            "regexp": "Building\\.\\.\\."
           },
           "endsPattern": {
-            "regexp": "bundle generation (complete|failed)"
+            "regexp": "Watch mode enabled|Application bundle generation (complete|failed)"
           }
         }
       }
     },
     {
+      "label": "serve: playground",
       "type": "npm",
-      "script": "test",
+      "script": "start:playground",
       "isBackground": true,
+      "presentation": {
+        "group": "serve",
+        "panel": "dedicated",
+        "reveal": "always"
+      },
       "problemMatcher": {
         "owner": "typescript",
-        "pattern": "$tsc",
+        "source": "ng",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(?:\\s*)(.*\\.ts)(?::(\\d+):(\\d+))?\\s*-\\s*(error|warning)\\s+(TS\\d+)?:?\\s*(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        },
         "background": {
           "activeOnStart": true,
           "beginsPattern": {
-            "regexp": "Changes detected"
+            "regexp": "Building\\.\\.\\."
           },
           "endsPattern": {
-            "regexp": "bundle generation (complete|failed)"
+            "regexp": "Watch mode enabled|Application bundle generation (complete|failed)"
           }
         }
       }
+    },
+    {
+      "label": "serve: storybook",
+      "type": "npm",
+      "script": "storybook",
+      "isBackground": true,
+      "presentation": {
+        "group": "serve",
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "problemMatcher": {
+        "owner": "storybook",
+        "pattern": {
+          "regexp": "^\\s*(.*):(\\d+):(\\d+):\\s+(error|warning):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": {
+            "regexp": "Storybook|building|Building"
+          },
+          "endsPattern": {
+            "regexp": "Local:\\s+http|started|Storybook .* for angular-vite"
+          }
+        }
+      }
+    },
+
+    // ---- Quality gates. These mirror .github/workflows/pr-validate.yml. ----
+
+    {
+      "label": "gate: unit tests + coverage floors",
+      "detail": "npm run test:ci -- --coverage — all six projects; fails below the floors in angular.json",
+      "type": "npm",
+      "script": "test:ci",
+      "args": ["--", "--coverage"],
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "gate: tool tests",
+      "detail": "npm run test:tools — the 228 tests covering tools/*",
+      "type": "npm",
+      "script": "test:tools",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "gate: lint (eslint + stylelint)",
+      "detail": "Includes the layer-boundary rules — a violation here is a CI failure",
+      "type": "npm",
+      "script": "lint",
+      "group": "build",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": ["$eslint-stylish"]
+    },
+    {
+      "label": "gate: typecheck",
+      "type": "npm",
+      "script": "typecheck",
+      "group": "build",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "build: all libraries",
+      "detail": "tokens -> a11y-core -> primitives -> components, in dependency order",
+      "type": "npm",
+      "script": "build",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "gate: bundle budgets",
+      "detail": "npm run size — NFR-02; needs a current build first",
+      "type": "npm",
+      "script": "size",
+      "group": "build",
+      "dependsOn": "build: all libraries",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "gate: token contrast",
+      "detail": "Rebuilds tokens and validates every fg/bg pair across the themes",
+      "type": "npm",
+      "script": "tokens:validate",
+      "group": "build",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "e2e: accessibility tree (3 engines)",
+      "detail": "Requires: npx playwright install --with-deps",
+      "type": "npm",
+      "script": "e2e:a11y",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "e2e: keyboard",
+      "type": "npm",
+      "script": "e2e:keyboard",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "e2e: all 10 projects",
+      "type": "npm",
+      "script": "e2e",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
     }
   ]
 }

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "npm run start:docs",
     "build": "ng build tokens && ng build a11y-core && ng build primitives && ng build components",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
@@ -18,6 +18,7 @@
     "tokens:validate": "node libs/tokens/build-tokens.mjs && node tools/contrast-validator/index.mjs --themes light,dark,high-contrast",
     "test:tools": "vitest run --config vitest.tools.config.mjs",
     "start:docs": "ng serve docs --port 4200",
+    "start:playground": "ng serve playground --port 4300",
     "e2e:a11y": "playwright test --project=a11y-chromium --project=a11y-firefox --project=a11y-webkit",
     "e2e:keyboard": "playwright test --project=keyboard",
     "e2e:forced-colors": "playwright test --project=forced-colors",

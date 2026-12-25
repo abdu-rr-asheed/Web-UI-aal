@@ -1,20 +1,147 @@
 {
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  // Launch configurations for the AAL workspace.
+  //
+  // What was here before came from the Angular CLI scaffold and could not work
+  // in this repository:
+  //
+  //   "ng serve" ran the `npm: start` task, i.e. a bare `ng serve`. This is a
+  //   six-project workspace with no defaultProject, so that exits with
+  //   "Cannot determine project for command" before a browser ever opens.
+  //
+  //   "ng test" pointed Chrome at http://localhost:9876/debug.html, which is
+  //   Karma's debug page. This workspace runs Vitest through
+  //   @angular/build:unit-test. Nothing has ever listened on 9876.
+  //
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "ng serve",
+      // F5 default: serve the documentation site and open it.
+      "name": "Docs site (Chrome)",
       "type": "chrome",
       "request": "launch",
-      "preLaunchTask": "npm: start",
-      "url": "http://localhost:4200/"
+      "preLaunchTask": "serve: docs",
+      "url": "http://localhost:4200/",
+      "webRoot": "${workspaceFolder}/apps/docs",
+      "sourceMapPathOverrides": {
+        "webpack:///./*": "${workspaceFolder}/*",
+        "/@fs/*": "/*"
+      }
     },
     {
-      "name": "ng test",
+      "name": "Playground (Chrome)",
       "type": "chrome",
       "request": "launch",
-      "preLaunchTask": "npm: test",
-      "url": "http://localhost:9876/debug.html"
+      "preLaunchTask": "serve: playground",
+      "url": "http://localhost:4300/",
+      "webRoot": "${workspaceFolder}/apps/playground",
+      "sourceMapPathOverrides": {
+        "webpack:///./*": "${workspaceFolder}/*",
+        "/@fs/*": "/*"
+      }
+    },
+    {
+      "name": "Storybook (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "serve: storybook",
+      "url": "http://localhost:6006/",
+      "webRoot": "${workspaceFolder}"
+    },
+
+    {
+      // Runs the suite under the debugger. Vitest forks worker processes, so
+      // autoAttachChildProcesses is what makes breakpoints inside .spec.ts
+      // files bind — without it they stay hollow.
+      //
+      // Pick the project at the prompt. "all" runs every project, which is
+      // slow to step through; prefer a single one.
+      "name": "Debug unit tests (pick project)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/@angular/cli/bin/ng.js",
+      "args": ["test", "${input:project}", "--watch=false", "--isolate"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/vitest/**"]
+    },
+    {
+      // Same, narrowed to the spec file you have open.
+      "name": "Debug unit tests (current file)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/@angular/cli/bin/ng.js",
+      "args": [
+        "test",
+        "${input:project}",
+        "--watch=false",
+        "--isolate",
+        "--include",
+        "${relativeFile}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/vitest/**"]
+    },
+    {
+      // For when you would rather drive the run yourself. In a terminal:
+      //
+      //     npx ng test primitives --debug --watch=false
+      //
+      // The builder opens the Node Inspector on 127.0.0.1:9229 and blocks
+      // until something attaches. Then start this configuration.
+      "name": "Attach to `ng test --debug`",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "address": "127.0.0.1",
+      "restart": true,
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/vitest/**"]
+    },
+
+    {
+      // Playwright's own extension is the better way to run these, but this
+      // works without it and respects playwright.config.ts.
+      "name": "Debug Playwright (current file)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/@playwright/test/cli.js",
+      "args": ["test", "${relativeFile}", "--headed", "--workers=1"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      // The tools/ suites are plain Vitest, no Angular builder involved.
+      "name": "Debug tool tests (current file)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--config", "vitest.tools.config.mjs", "${relativeFile}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/vitest/**"]
+    }
+  ],
+
+  "compounds": [
+    {
+      "name": "Docs site + Storybook",
+      "configurations": ["Docs site (Chrome)", "Storybook (Chrome)"],
+      "stopAll": true
+    }
+  ],
+
+  "inputs": [
+    {
+      "id": "project",
+      "type": "pickString",
+      "description": "Which project's tests?",
+      "default": "components",
+      "options": ["components", "primitives", "a11y-core", "tokens", "docs", "playground"]
     }
   ]
 }

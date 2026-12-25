@@ -1,0 +1,81 @@
+{
+  // Workspace settings for AAL. Deliberately minimal: everything here either
+  // makes a CI gate visible in the editor, or stops the editor disagreeing
+  // with the pipeline. Nothing here is a style opinion that CI does not
+  // already enforce.
+
+  // TypeScript 6.0.3 is pinned (CLAUDE.md: do not upgrade without an ADR).
+  // Without this, VS Code uses its own bundled TypeScript, which drifts from
+  // the version the build and `npm run typecheck` use — so the editor and CI
+  // disagree about what compiles.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+
+  // Formatting on save keeps new work consistent with .prettierrc.
+  //
+  // Note: `npm run format:check` exists but is NOT run by any workflow, and
+  // 88 files currently fail it. Formatting on save will therefore reformat
+  // pre-existing files as you open and edit them, producing diff noise
+  // unrelated to your change. If that gets in the way, set this to false and
+  // run `npm run format` deliberately instead.
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+
+  // Generated, and listed in .prettierignore. Formatting these on save would
+  // fight the generators — docs/sr-scripts/ in particular is regenerated
+  // byte-identically by `npm run sr:generate`.
+  "[yaml]": { "editor.formatOnSave": false },
+
+  // Surface the layer-boundary and SSR-safety rules as you type, rather than
+  // at the pr-validate lint step.
+  "eslint.useFlatConfig": true,
+  "eslint.validate": ["javascript", "typescript", "html"],
+  "eslint.workingDirectories": [{ "mode": "auto" }],
+
+  // Carries the `outline: none` rule (PRD §10), which has no waiver path.
+  "stylelint.validate": ["css", "scss"],
+  "css.validate": false,
+  "scss.validate": false,
+
+  // Build output and run artefacts. Excluded from search so grepping for an
+  // ARIA attribute returns source, not the FESM bundles that also contain it
+  // — the single-origin property is a claim about source.
+  "search.exclude": {
+    "**/node_modules": true,
+    "dist": true,
+    "coverage": true,
+    "test-results": true,
+    "playwright-report": true,
+    "storybook-static": true,
+    "**/*.lock": true,
+    "package-lock.json": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/coverage/**": true,
+    "**/test-results/**": true
+  },
+
+  // Research data. .claude/settings.json already denies reading this path so
+  // participant data cannot reach an AI context; hiding it from the explorer
+  // is the same intent applied to the editor, where an open file can be
+  // picked up by completions.
+  "files.exclude": {
+    "research/data": true
+  },
+
+  "files.associations": {
+    "*.css": "css",
+    ".changeset/*.md": "markdown"
+  },
+
+  // The repo's line endings are LF; Windows checkouts otherwise reintroduce
+  // CRLF on save and every file looks modified.
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true
+}
